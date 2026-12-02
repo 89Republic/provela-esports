@@ -5,8 +5,8 @@ import { DivisionsGrid } from '@/components/divisions-grid';
 import { getSiteContent } from '@/lib/site-content';
 
 export const metadata = {
-  title: 'Divisions | Provela Esports',
-  description: 'Explore all Provela Esports divisions across Valorant, Counter-Strike, League of Legends, Dota 2, and Overwatch 2.',
+  title: 'Teams | Provela Esports',
+  description: 'Meet the Provela Esports teams competing in EA SPORTS FC, Call of Duty Mobile, eFootball and more.',
 };
 
 export default async function DivisionsPage() {
@@ -16,8 +16,8 @@ export default async function DivisionsPage() {
     <>
       <Navbar />
       <PageHeader
-        title="Divisions"
-        subtitle="Explore our competitive divisions featuring the world's best players"
+        title="Teams"
+        subtitle="Our competitive teams, their squads and their honours"
       />
       <main className="py-12 sm:py-16 md:py-20">
         <Container>

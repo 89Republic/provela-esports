@@ -25,11 +25,11 @@ export async function generateMetadata(props: StreamerProfilePageProps) {
   const streamer = content.streamers.find((s) => s.id === params.id);
 
   if (!streamer) {
-    return { title: 'Streamer Not Found | Provela Esports' };
+    return { title: 'Creator Not Found | Provela Esports' };
   }
 
   return {
-    title: `${streamer.name} | Provela Streamers`,
+    title: `${streamer.name} | Provela Creators`,
     description: streamer.bio,
   };
 }
@@ -48,7 +48,7 @@ export default async function StreamerProfilePage(props: StreamerProfilePageProp
             <p className="text-muted-foreground mb-4">We couldn&apos;t find the streamer you&apos;re looking for.</p>
             <Link href="/streamers" className={backLinkClass}>
               <ArrowLeft className={backLinkArrowClass} />
-              Back to Streamers
+              Back to all creators
             </Link>
           </Container>
         </div>
@@ -73,7 +73,7 @@ export default async function StreamerProfilePage(props: StreamerProfilePageProp
         <Container className="relative flex min-h-[320px] flex-col justify-end py-10 sm:min-h-[380px] sm:py-14 md:min-h-[440px] md:py-16">
           <Link href="/streamers" className={backLinkHeroClass}>
             <ArrowLeft className={backLinkArrowClass} />
-            All Streamers
+            All creators
           </Link>
 
           <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:gap-8">
@@ -255,7 +255,7 @@ export default async function StreamerProfilePage(props: StreamerProfilePageProp
           <div className="mt-12 border-t border-border pt-8">
             <Link href="/streamers" className={backLinkClass}>
               <ArrowLeft className={backLinkArrowClass} />
-              Back to Streamers
+              Back to all creators
             </Link>
           </div>
         </Container>

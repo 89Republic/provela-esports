@@ -27,7 +27,7 @@ export default async function DivisionDetailPage(props: DivisionDetailPageProps)
             <p className="text-muted-foreground mb-4">We couldn&apos;t find the division you&apos;re looking for.</p>
             <Link href="/divisions" className={backLinkClass}>
               <ArrowLeft className={backLinkArrowClass} />
-              Back to Divisions
+              Back to all teams
             </Link>
           </Container>
         </div>
@@ -50,7 +50,7 @@ export default async function DivisionDetailPage(props: DivisionDetailPageProps)
         <Container className="relative py-10 sm:py-14 md:py-20">
           <Link href="/divisions" className={backLinkHeroClass}>
             <ArrowLeft className={backLinkArrowClass} />
-            All Divisions
+            All teams
           </Link>
 
           <p className="mb-2 text-xs uppercase tracking-[0.25em] text-primary font-semibold">{division.game}</p>
@@ -90,7 +90,7 @@ export default async function DivisionDetailPage(props: DivisionDetailPageProps)
           <div className="border-t border-border pt-8 mt-12">
             <Link href="/divisions" className={backLinkClass}>
               <ArrowLeft className={backLinkArrowClass} />
-              Back to Divisions
+              Back to all teams
             </Link>
           </div>
         </Container>

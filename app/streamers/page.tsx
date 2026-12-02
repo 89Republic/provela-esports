@@ -5,8 +5,8 @@ import { StreamerCard } from '@/components/cards';
 import { getSiteContent } from '@/lib/site-content';
 
 export const metadata = {
-  title: 'Streamers | Provela Esports',
-  description: 'Follow our professional streamers and watch the best esports content live on Twitch, YouTube, TikTok, Kick, and more.',
+  title: 'Creators | Provela Esports',
+  description: 'Follow Provela creators and watch the best esports content live on Twitch, YouTube, TikTok, Kick, and more.',
 };
 
 export default async function StreamersPage() {
@@ -18,8 +18,8 @@ export default async function StreamersPage() {
     <>
       <Navbar />
       <PageHeader
-        title="Streamers"
-        subtitle="Follow our professional streamers and watch live content"
+        title="Creators"
+        subtitle="Follow Provela creators and watch live content"
       />
       <main className="py-12 sm:py-16 md:py-20">
         <Container>
