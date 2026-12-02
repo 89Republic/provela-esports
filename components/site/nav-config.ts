@@ -47,6 +47,12 @@ export const TABLET_MORE: NavItem[] = [NEWS, PARTNERS, ...CLUB_LINKS];
 export const PHONE_BAR: NavItem[] = [MATCHES, FCX, CREATORS];
 export const PHONE_MORE: NavItem[] = [TEAMS, NEWS, PARTNERS, ...CLUB_LINKS];
 
+/** False for a page that doesn't exist yet, so "All matches →" style links can hide. */
+export function isReady(href: string): boolean {
+  const item = [...EXPLORE_LINKS, ...CLUB_LINKS].find((link) => link.href === href);
+  return item?.ready !== false;
+}
+
 export function visible(items: NavItem[]): NavItem[] {
   return items.filter((item) => item.ready !== false);
 }

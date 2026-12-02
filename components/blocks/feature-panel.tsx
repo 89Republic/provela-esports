@@ -66,11 +66,11 @@ export function FeaturePanel({
             </Heading>
             {subtitle && <p className="mt-1 text-sm text-body-copy">{subtitle}</p>}
             {visibleFacts.length > 0 && (
-              <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 @min-[30rem]/panel:grid-cols-4">
+              <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 @min-[30rem]/panel:grid-cols-4 @min-[44rem]/panel:grid-cols-2 @min-[60rem]/panel:grid-cols-4">
                 {visibleFacts.map((fact) => (
                   <div key={fact.label}>
                     <dt className={cn(monoLabelClass, 'text-[0.625rem]')}>{fact.label}</dt>
-                    <dd className="mt-1 text-sm text-cold">{fact.value}</dd>
+                    <dd className="mt-1 line-clamp-2 text-sm text-cold">{fact.value}</dd>
                   </div>
                 ))}
               </dl>
