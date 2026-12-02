@@ -463,6 +463,40 @@
   100% { transform: scaleY(1) scaleX(1); filter: brightness(1); }
 }
 
+/* Audit v2: blue corner brackets just outside a featured panel (top-left and
+   bottom-right), as on the hero match panel and the FCX feature panel. */
+.corner-frame {
+  position: relative;
+}
+.corner-frame::before,
+.corner-frame::after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  border-color: var(--provela-blue);
+  border-style: solid;
+}
+.corner-frame::before {
+  top: -7px;
+  left: -7px;
+  border-width: 2px 0 0 2px;
+}
+.corner-frame::after {
+  right: -7px;
+  bottom: -7px;
+  border-width: 0 2px 2px 0;
+}
+
+/* Horizontal card rows on phones scroll without a visible scrollbar. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-sponsor-marquee,
   .animate-sponsor-marquee-reverse,
