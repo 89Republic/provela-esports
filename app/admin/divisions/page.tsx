@@ -28,7 +28,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { ImageUploadField } from '../image-upload-field';
-import type { Division, DivisionMediaItem, PlayerProfile } from '@/lib/types';
+import type { Division, DivisionMediaItem, DivisionStaff, PlayerProfile, StaffMember } from '@/lib/types';
 import { BRAND_LOGO } from '@/lib/constants';
 
 function newDivision(): Division {
@@ -46,7 +46,33 @@ function newDivision(): Division {
     achievements: [],
     media: [],
     schedule: [],
+    staff: {},
   };
+}
+
+function StaffEditor({ label, member, onChange }: {
+  label: string;
+  member?: StaffMember;
+  onChange: (member: StaffMember) => void;
+}) {
+  const current = member ?? { name: '' };
+  return (
+    <div className="rounded-lg border border-border p-3 space-y-3">
+      <Field label={`${label} name`}>
+        <Input value={current.name} onChange={e => onChange({ ...current, name: e.target.value })} placeholder="Full name" />
+      </Field>
+      <Field label={`${label} photo`}>
+        <ImageUploadField
+          value={current.photo ?? ''}
+          onChange={(photo) => onChange({ ...current, photo })}
+          alt={current.name || label}
+          folder="divisions/staff"
+          placeholder="Optional. Initials are shown without a photo."
+          contain
+        />
+      </Field>
+    </div>
+  );
 }
 
 function newPlayer(): PlayerProfile {
@@ -203,6 +229,23 @@ function DivisionForm({ division, onSave, onCancel, isSaving }: {
             </div>
           ))}
           {form.media.length === 0 && <p className="text-xs text-muted-foreground">No media yet.</p>}
+        </div>
+      </div>
+
+      <div>
+        <h3 className="text-sm font-semibold text-foreground">Staff</h3>
+        <p className="text-xs text-muted-foreground mt-1 mb-3">Shown on the team page. Leave a name blank to hide that role.</p>
+        <div className="grid gap-3 md:grid-cols-2">
+          <StaffEditor
+            label="Head coach"
+            member={form.staff?.headCoach}
+            onChange={(member) => set('staff', { ...form.staff, headCoach: member } satisfies DivisionStaff)}
+          />
+          <StaffEditor
+            label="Team manager"
+            member={form.staff?.teamManager}
+            onChange={(member) => set('staff', { ...form.staff, teamManager: member } satisfies DivisionStaff)}
+          />
         </div>
       </div>
 

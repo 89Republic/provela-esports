@@ -76,6 +76,17 @@ export interface MatchScheduleItem {
   status: 'upcoming' | 'completed';
 }
 
+export interface StaffMember {
+  name: string;
+  photo?: string;
+}
+
+/** Shown in the team page's Staff block. A role without a name is left off the page. */
+export interface DivisionStaff {
+  headCoach?: StaffMember;
+  teamManager?: StaffMember;
+}
+
 export interface Division {
   id: string;
   name: string;
@@ -90,6 +101,7 @@ export interface Division {
   achievements: DivisionAchievement[];
   media: DivisionMediaItem[];
   schedule: MatchScheduleItem[];
+  staff?: DivisionStaff;
 }
 
 export interface TournamentParticipant {
