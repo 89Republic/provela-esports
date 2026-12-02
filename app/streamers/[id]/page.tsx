@@ -111,11 +111,13 @@ export default async function StreamerProfilePage(props: StreamerProfilePageProp
               <h1 className="font-gaming text-3xl font-black uppercase text-white sm:text-4xl md:text-5xl">
                 {streamer.name}
               </h1>
-              <p className="mt-3 flex items-center gap-1.5 text-sm text-white/80">
-                <Users className="size-4 shrink-0" />
-                <span className="font-semibold text-white">{formatFollowers(streamer.followers)}</span>
-                <span>followers</span>
-              </p>
+              {streamer.followers > 0 && (
+                <p className="mt-3 flex items-center gap-1.5 text-sm text-white/80">
+                  <Users aria-hidden className="size-4 shrink-0" />
+                  <span className="font-semibold text-white">{formatFollowers(streamer.followers)}</span>
+                  <span>followers</span>
+                </p>
+              )}
             </div>
           </div>
         </Container>
@@ -242,10 +244,12 @@ export default async function StreamerProfilePage(props: StreamerProfilePageProp
                       <p className="mb-1 text-xs uppercase tracking-wide text-muted-foreground">Primary Game</p>
                       <p className="text-sm font-semibold text-foreground">{streamer.game}</p>
                     </div>
-                    <div>
-                      <p className="mb-1 text-xs uppercase tracking-wide text-muted-foreground">Followers</p>
-                      <p className="text-2xl font-bold text-primary">{formatFollowers(streamer.followers)}</p>
-                    </div>
+                    {streamer.followers > 0 && (
+                      <div>
+                        <p className="mb-1 text-xs uppercase tracking-wide text-muted-foreground">Followers</p>
+                        <p className="text-2xl font-bold text-primary">{formatFollowers(streamer.followers)}</p>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>

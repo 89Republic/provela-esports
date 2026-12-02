@@ -262,8 +262,11 @@ export function NewsCard({ article, variant = 'desktop' }: { article: NewsArticl
 export function StreamerCard({ streamer, variant = 'desktop' }: { streamer: Streamer; variant?: CardVariant }) {
   const encodedAvatar = encodeURI(streamer.avatar);
   const statusColor = getStreamerStatusColor(streamer.status);
+  // A follower count of 0 means "not recorded", so it's left out rather than shown.
   const stats = [
-    { label: 'Followers', value: formatFollowers(streamer.followers), primary: true },
+    ...(streamer.followers > 0
+      ? [{ label: 'Followers', value: formatFollowers(streamer.followers), primary: true }]
+      : []),
     { label: 'Platform', value: getPlatformLabel(streamer.platform) },
   ];
 

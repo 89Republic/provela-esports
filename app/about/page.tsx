@@ -1,4 +1,5 @@
-import { formatCedis } from '@/lib/utils';
+import { formatCedis, parsePrizeAmount } from '@/lib/utils';
+import { isCompetingTeam } from '@/components/teams/team-display';
 import { Navbar } from '@/components/navbar';
 import { Footer } from '@/components/footer';
 import { PageHeader, Container, SectionHeader } from '@/components/layout';
@@ -40,8 +41,20 @@ function ManagementCard({ member }: { member: ManagementMember }) {
   );
 }
 
+const AS_OF = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
 export default async function AboutPage() {
   const content = await getSiteContent();
+
+  // Counters come from the site's own data and are dated; any that would read 0 are left out.
+  const teams = content.divisions.filter(isCompetingTeam);
+  const players = teams.reduce((count, team) => count + team.roster.length, 0);
+  const prizeMoney = content.fcx.reduce((sum, event) => sum + (parsePrizeAmount(event.prizePool) ?? 0), 0);
+  const stats = [
+    { amount: teams.length, value: String(teams.length), label: 'Competing teams' },
+    { amount: players, value: String(players), label: 'Rostered players' },
+    { amount: prizeMoney, value: formatCedis(prizeMoney), label: 'FCX prize money' },
+  ].filter((stat) => stat.amount > 0);
 
   return (
     <>
@@ -133,32 +146,27 @@ export default async function AboutPage() {
           </div>
         )}
 
-        <div className="py-12 sm:py-16 md:py-20 bg-section-d border-t border-border/50">
-          <Container>
-            <SectionHeader
-              title="By The Numbers"
-              description="Provela Esports at a glance"
-            />
-            <div className="grid grid-cols-2 gap-6 sm:gap-8 md:grid-cols-4 max-w-5xl mx-auto">
-              <div className="text-center">
-                <p className="text-4xl font-bold text-primary mb-2">5</p>
-                <p className="text-muted-foreground">Active Divisions</p>
-              </div>
-              <div className="text-center">
-                <p className="text-4xl font-bold text-primary mb-2">40+</p>
-                <p className="text-muted-foreground">Professional Players</p>
-              </div>
-              <div className="text-center">
-                <p className="text-4xl font-bold text-primary mb-2">{formatCedis(5_000)}+</p>
-                <p className="text-muted-foreground">Prize Pools</p>
-              </div>
-              <div className="text-center">
-                <p className="text-4xl font-bold text-primary mb-2">500K+</p>
-                <p className="text-muted-foreground">Community Members</p>
-              </div>
-            </div>
-          </Container>
-        </div>
+        {stats.length > 0 && (
+          <div className="py-12 sm:py-16 md:py-20 bg-section-d border-t border-border/50">
+            <Container>
+              <SectionHeader
+                title="By The Numbers"
+                description="Provela Esports at a glance"
+              />
+              <dl className="grid grid-cols-2 gap-6 sm:gap-8 md:grid-cols-3 max-w-4xl mx-auto">
+                {stats.map((stat) => (
+                  <div key={stat.label} className="flex flex-col-reverse text-center">
+                    <dt className="text-muted-foreground">{stat.label}</dt>
+                    <dd className="text-4xl font-bold text-primary mb-2">{stat.value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="mt-8 text-center text-xs text-muted-foreground">
+                As of {AS_OF.format(new Date())}, from our team rosters and FCX events.
+              </p>
+            </Container>
+          </div>
+        )}
       </main>
       <Footer />
     </>
