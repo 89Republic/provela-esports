@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   useAnimationControls,
   useInView,
+  useReducedMotion,
   type TargetAndTransition,
   type Transition,
 } from 'motion/react';
@@ -18,6 +19,10 @@ type Pose = TargetAndTransition;
  * and a desktop pointer swaps to its own pose after mount, before the element enters.
  * So phones get a short rise while desktop keeps sideways slides and power-ons, with no
  * hydration mismatch. `settled` turns true once the entrance has finished.
+ *
+ * `hold` keeps the element hidden even when it is in view, for an entrance that must wait
+ * for something else (the boot overlay clearing). With reduced motion there is no
+ * entrance: the element is simply shown.
  */
 export function useEntrance<T extends Element = HTMLDivElement>({
   touch,
@@ -26,6 +31,7 @@ export function useEntrance<T extends Element = HTMLDivElement>({
   transition,
   amount = 0.3,
   once = true,
+  hold = false,
 }: {
   touch: Pose;
   desktop: Pose;
@@ -33,24 +39,34 @@ export function useEntrance<T extends Element = HTMLDivElement>({
   transition: Transition;
   amount?: number;
   once?: boolean;
+  hold?: boolean;
 }) {
   const ref = useRef<T>(null);
   const controls = useAnimationControls();
   const inView = useInView(ref, { once, amount });
   const fine = useFinePointer();
+  const reduced = useReducedMotion();
   const shown = useRef(false);
   const [settled, setSettled] = useState(false);
   const hidden = fine ? desktop : touch;
 
   // Until the element has entered, hold it in the hidden pose for the current input.
+  // Reduced motion skips the entrance altogether.
   useEffect(() => {
-    if (!shown.current) controls.set(hidden);
+    if (reduced) {
+      shown.current = true;
+      controls.set(show);
+      setSettled(true);
+    } else if (!shown.current) {
+      controls.set(hidden);
+    }
     // `hidden` only changes when the input type does.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fine, controls]);
+  }, [fine, reduced, controls]);
 
   useEffect(() => {
-    if (inView && !shown.current) {
+    if (reduced) return;
+    if (inView && !hold && !shown.current) {
       shown.current = true;
       controls.start({ ...show, transition }).then(() => setSettled(true));
     } else if (!inView && shown.current && !once) {
@@ -59,7 +75,7 @@ export function useEntrance<T extends Element = HTMLDivElement>({
       controls.start({ ...hidden, transition });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inView, controls]);
+  }, [inView, hold, reduced, controls]);
 
   return { ref, controls, initial: hidden, settled };
 }
