@@ -53,7 +53,7 @@ export default async function RegisterPage({ params }: RegisterPageProps) {
       <main className="mt-16 pb-16 pt-6">
         <Container>
           {reason ? (
-            <RegistrationUnavailable view={view} reason={reason} capacity={event.capacity} />
+            <RegistrationUnavailable view={view} reason={reason} capacity={event.capacity} fill />
           ) : (
             <TeamRegistration view={view} whatsappChannelUrl={FCX_WHATSAPP_CHANNEL_URL} />
           )}
