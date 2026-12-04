@@ -21,7 +21,7 @@ function prefersReducedMotion() {
 }
 
 const morphClass = 'transition-[opacity,scale] duration-[120ms] ease-out';
-const cornerClass = 'absolute size-2 border-white';
+const cornerClass = 'absolute size-2 border-ion';
 
 /**
  * Mono crosshair dot that opens into a bracket-cornered reticle over interactive
@@ -108,21 +108,21 @@ export function CustomCursor() {
       ref={ref}
       aria-hidden
       data-visible="false"
-      className="group pointer-events-none fixed left-0 top-0 z-90 opacity-0 mix-blend-difference will-change-transform data-[visible=true]:opacity-100"
+      className="group pointer-events-none fixed left-0 top-0 z-90 opacity-0 will-change-transform data-[visible=true]:opacity-100"
     >
       {/* resting dot */}
       <span
-        className={`absolute left-0 top-0 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white ${morphClass} group-data-[down=true]:scale-75 group-data-[active=true]:scale-0 group-data-[active=true]:opacity-0`}
+        className={`absolute left-0 top-0 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ion shadow-[0_0_0_1px_oklch(0.045_0.012_255/0.55),0_0_12px_oklch(0.84_0.12_218/0.6)] ${morphClass} group-data-[down=true]:scale-75 group-data-[active=true]:scale-0 group-data-[active=true]:opacity-0`}
       />
       {/* reticle over interactive elements */}
       <span
-        className={`absolute left-0 top-0 size-[38px] -translate-x-1/2 -translate-y-1/2 scale-50 opacity-0 ${morphClass} group-data-[active=true]:scale-100 group-data-[active=true]:opacity-100 group-data-[active=true]:group-data-[down=true]:scale-[0.8]`}
+        className={`absolute left-0 top-0 size-[38px] -translate-x-1/2 -translate-y-1/2 scale-50 opacity-0 drop-shadow-[0_0_6px_oklch(0.84_0.12_218/0.55)] ${morphClass} group-data-[active=true]:scale-100 group-data-[active=true]:opacity-100 group-data-[active=true]:group-data-[down=true]:scale-[0.8]`}
       >
         <span className={`${cornerClass} left-0 top-0 border-l border-t`} />
         <span className={`${cornerClass} right-0 top-0 border-r border-t`} />
         <span className={`${cornerClass} bottom-0 left-0 border-b border-l`} />
         <span className={`${cornerClass} bottom-0 right-0 border-b border-r`} />
-        <span className="absolute left-1/2 top-1/2 size-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white" />
+        <span className="absolute left-1/2 top-1/2 size-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ion" />
       </span>
     </div>
   );
