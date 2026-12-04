@@ -31,8 +31,12 @@ export function gmtDayTimeLabel(iso: string | undefined): string {
   return day ? `${day}, ${gmtTimeLabel(iso)}` : '';
 }
 
-/** "8 to 19 Jul 2026" for the days two moments fall on. */
-export function gmtSpanLabel(startIso: string | undefined, endIso: string | undefined): string {
+/** "8 to 19 Jul 2026" for the days two moments fall on; "8 to 19 Jul" with `year: false`. */
+export function gmtSpanLabel(
+  startIso: string | undefined,
+  endIso: string | undefined,
+  options: { year?: boolean } = {},
+): string {
   const [start, end] = [toDate(startIso), toDate(endIso)];
-  return start && end ? formatSpan(gmtDay(start), gmtDay(end)) : '';
+  return start && end ? formatSpan(gmtDay(start), gmtDay(end), options) : '';
 }

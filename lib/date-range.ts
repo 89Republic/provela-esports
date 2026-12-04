@@ -120,13 +120,15 @@ export function formatRange(range: DayRange, now: Date = new Date()): string {
  * A span written out in full, year included: "8 to 19 Jul 2026", "28 Jun to 3 Jul 2026",
  * "8 Jul 2026" for a single day. Empty when either day is unreadable.
  */
-export function formatSpan(from: string, to: string): string {
+export function formatSpan(from: string, to: string, { year = true }: { year?: boolean } = {}): string {
   if (!isDay(from) || !isDay(to)) return '';
   const [a, b] = [parts(from), parts(to)];
-  if (from === to) return `${a.date} ${a.month} ${a.year}`;
+  // A span inside one year can drop the year where space is short; across two it never does.
+  const yearOf = (day: { year: number | string }) => (year ? ` ${day.year}` : '');
+  if (from === to) return `${a.date} ${a.month}${yearOf(a)}`;
   if (a.year !== b.year) return `${a.date} ${a.month} ${a.year} to ${b.date} ${b.month} ${b.year}`;
-  if (a.month !== b.month) return `${a.date} ${a.month} to ${b.date} ${b.month} ${b.year}`;
-  return `${a.date} to ${b.date} ${b.month} ${b.year}`;
+  if (a.month !== b.month) return `${a.date} ${a.month} to ${b.date} ${b.month}${yearOf(b)}`;
+  return `${a.date} to ${b.date} ${b.month}${yearOf(b)}`;
 }
 
 /**

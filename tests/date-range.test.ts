@@ -5,6 +5,7 @@ import {
   dayToCalendarDate,
   formatDay,
   formatRange,
+  formatSpan,
   gmtDay,
   isDay,
   normalizeRange,
@@ -97,4 +98,12 @@ test('a day survives the trip through the calendar unchanged', () => {
   }
   assert.equal(dayToCalendarDate('2026-02-31'), undefined);
   assert.equal(dayToCalendarDate(undefined), undefined);
+});
+
+test('a span can drop its year, unless it crosses into another one', () => {
+  assert.equal(formatSpan('2026-07-08', '2026-07-19', { year: false }), '8 to 19 Jul');
+  assert.equal(formatSpan('2026-06-28', '2026-07-03', { year: false }), '28 Jun to 3 Jul');
+  assert.equal(formatSpan('2026-07-08', '2026-07-08', { year: false }), '8 Jul');
+  assert.equal(formatSpan('2026-12-28', '2027-01-03', { year: false }), '28 Dec 2026 to 3 Jan 2027');
+  assert.equal(formatSpan('2026-07-08', '2026-07-19'), '8 to 19 Jul 2026');
 });
