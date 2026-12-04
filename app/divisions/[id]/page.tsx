@@ -1,100 +1,218 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { ArrowLeft, CalendarDays, Trophy } from 'lucide-react';
 import { Navbar } from '@/components/navbar';
 import { Footer } from '@/components/footer';
-import { Container, backLinkClass, backLinkHeroClass, backLinkArrowClass } from '@/components/layout';
-import { SquadCarousel } from '@/components/squad-carousel';
+import { Container } from '@/components/layout';
+import { EmptyState } from '@/components/blocks/empty-state';
+import { MatchPlate } from '@/components/blocks/match-plate';
+import { SectionTitle } from '@/components/blocks/section-title';
+import { monoLabelClass } from '@/components/blocks/styles';
+import { getSampleMatches } from '@/components/matches/sample-matches';
+import { toMatchView } from '@/components/matches/to-match-view';
+import { isReady } from '@/components/site/nav-config';
+import { PersonTile } from '@/components/teams/person-tile';
+import { tagInitials } from '@/components/teams/team-display';
 import { getSiteContent } from '@/lib/site-content';
-import { getDivisionHeroImage } from '@/lib/utils';
-import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import type { Division, NewsArticle } from '@/lib/types';
+import { formatShortDate, getDivisionHeroImage } from '@/lib/utils';
 
-interface DivisionDetailPageProps {
-  params: Promise<{
-    id: string;
-  }>;
+interface TeamPageProps {
+  params: Promise<{ id: string }>;
 }
 
-export default async function DivisionDetailPage(props: DivisionDetailPageProps) {
-  const params = await props.params;
+async function findTeam(id: string) {
   const content = await getSiteContent();
-  const division = content.divisions.find((d) => d.id === params.id);
+  return { content, team: content.divisions.find((division) => division.id === id) };
+}
 
-  if (!division) {
-    return (
-      <>
-        <Navbar />
-        <div className="py-20 mt-16">
-          <Container className="text-center">
-            <p className="text-muted-foreground mb-4">We couldn&apos;t find the division you&apos;re looking for.</p>
-            <Link href="/divisions" className={backLinkClass}>
-              <ArrowLeft className={backLinkArrowClass} />
-              Back to Divisions
-            </Link>
-          </Container>
-        </div>
-        <Footer />
-      </>
-    );
-  }
+export async function generateMetadata({ params }: TeamPageProps): Promise<Metadata> {
+  const { team } = await findTeam((await params).id);
+  if (!team) return { title: 'Team not found | Provela Esports' };
+  return { title: `${team.name} | Provela Esports`, description: team.tagline || undefined };
+}
 
-  const heroImage = encodeURI(getDivisionHeroImage(division));
+/** "Provela Shokunin" → "Shokunin", for "All Shokunin matches". */
+function shortName(name: string) {
+  return name.replace(/^provela[\s-]+/i, '').trim() || name;
+}
+
+/**
+ * Articles that mention the team by name. A stopgap until news articles carry a
+ * team tag (to raise with Developer A).
+ */
+function relatedNews(team: Division, articles: NewsArticle[]): NewsArticle[] {
+  const names = [team.name, shortName(team.name)].map((name) => name.toLowerCase());
+  return articles
+    .filter((article) => {
+      const text = `${article.title} ${article.excerpt}`.toLowerCase();
+      return names.some((name) => name.length > 2 && text.includes(name));
+    })
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    .slice(0, 3);
+}
+
+function nameInitials(name: string) {
+  const words = name.trim().split(/\s+/);
+  return ((words[0]?.[0] ?? '') + (words[1]?.[0] ?? words[0]?.[1] ?? '')).toUpperCase() || '–';
+}
+
+export default async function TeamPage({ params }: TeamPageProps) {
+  const { content, team } = await findTeam((await params).id);
+  if (!team) notFound();
+
+  const heroImage = encodeURI(getDivisionHeroImage(team));
+  const honours = team.achievements.filter((achievement) => achievement.title.trim()).slice(0, 2);
+
+  // Sample matches until Developer A's query lands: live, the next fixture, the latest result.
+  const toView = (status: 'live' | 'upcoming' | 'past') =>
+    getSampleMatches({ teamId: team.id, status, limit: 1 }).map((match) => toMatchView(match, content.divisions));
+  const matches = [...toView('live'), ...toView('upcoming'), ...toView('past')];
+
+  const staff = [
+    team.staff?.headCoach && { ...team.staff.headCoach, role: 'Head coach' },
+    team.staff?.teamManager && { ...team.staff.teamManager, role: 'Team manager' },
+  ].filter((member): member is { name: string; photo?: string; role: string } => Boolean(member));
+
+  const news = relatedNews(team, content.newsArticles);
+  const matchesLink = isReady('/matches') ? `/matches?team=${encodeURIComponent(team.id)}` : undefined;
 
   return (
     <>
       <Navbar />
 
-      <section className="relative mt-16 min-h-[360px] overflow-hidden sm:min-h-[440px] md:min-h-[520px]">
-        <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${heroImage}")` }} />
-        <div className="absolute inset-0 bg-[linear-gradient(to_top,rgba(4,8,18,0.95)_5%,rgba(4,8,18,0.55)_45%,rgba(4,8,18,0.75)_100%)]" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(59,130,246,0.28),transparent_45%)]" />
-
-        <Container className="relative py-10 sm:py-14 md:py-20">
-          <Link href="/divisions" className={backLinkHeroClass}>
-            <ArrowLeft className={backLinkArrowClass} />
-            All Divisions
+      <header className="relative mt-16 overflow-hidden border-b border-cold/10">
+        <div aria-hidden className="absolute inset-0 bg-cover bg-[center_30%]" style={{ backgroundImage: `url("${heroImage}")` }} />
+        <div
+          aria-hidden
+          className="absolute inset-0 bg-[linear-gradient(90deg,var(--void-black)_10%,oklch(0.045_0.012_255/0.8)_50%,oklch(0.045_0.012_255/0.45)),linear-gradient(to_top,var(--void-black),transparent_60%)]"
+        />
+        <Container className="relative py-8 md:py-12 lg:py-14">
+          <Link
+            href="/divisions"
+            className="inline-flex min-h-11 items-center gap-2 text-sm text-body-copy transition-colors hover:text-cold md:min-h-0"
+          >
+            <ArrowLeft aria-hidden className="size-4" />
+            All teams
           </Link>
-
-          <p className="mb-2 text-xs uppercase tracking-[0.25em] text-primary font-semibold">{division.game}</p>
-          <h1 className="text-3xl font-black uppercase text-white font-gaming sm:text-4xl sm:text-5xl md:text-6xl">
-            {division.name}
+          <p className={`${monoLabelClass} mt-4 md:mt-6`}>{team.game}</p>
+          <h1 className="mt-2 font-gaming text-4xl font-bold uppercase leading-[0.95] tracking-tight text-cold sm:text-5xl lg:text-6xl">
+            {team.name}
           </h1>
-          <p className="mt-4 max-w-2xl text-white/85 text-lg">{division.tagline}</p>
+          {team.tagline && <p className="mt-3 max-w-xl text-base text-body-copy">{team.tagline}</p>}
+          {honours.length > 0 && (
+            <ul className="mt-6 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+              {honours.map((honour) => (
+                <li
+                  key={`${honour.title}-${honour.year}`}
+                  className="flex items-center gap-3 border border-cold/15 bg-void/70 px-3 py-2"
+                >
+                  <Trophy aria-hidden className="size-4 shrink-0 text-cold/80" />
+                  <span>
+                    <span className="block text-sm text-cold">{honour.title}</span>
+                    <span className={`${monoLabelClass} block text-[0.625rem]`}>
+                      {[honour.event, honour.year].filter(Boolean).join(' · ')}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </Container>
-      </section>
+      </header>
 
-      <main className="py-10 sm:py-14 md:py-16">
-        <Container>
-          <SquadCarousel roster={division.roster} divisionName={division.name} />
-
-          <div className="space-y-8 mt-12">
-            <section>
-              <h2 className="text-2xl font-bold text-foreground mb-3">About {division.name}</h2>
-              <p className="text-lg text-muted-foreground">{division.description}</p>
+      <main className="py-10 md:py-14">
+        {/* Phones and tablets read Matches, Squad, Staff, News top to bottom; from 1024px
+            Squad and Staff sit left with Matches and News in a side column. */}
+        <Container className="flex flex-col gap-12 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-12">
+          <div className="contents lg:flex lg:flex-col lg:gap-12">
+            <section className="order-2 lg:order-none">
+              <SectionTitle title="Squad" />
+              {team.roster.length > 0 ? (
+                <ul className="grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3">
+                  {team.roster.map((player) => (
+                    <PersonTile
+                      key={player.id}
+                      title={player.tag || player.name}
+                      subtitle={player.tag ? player.name : undefined}
+                      role={player.role}
+                      photo={player.avatar}
+                      initials={tagInitials(player.tag || player.name)}
+                    />
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-body-copy">The squad will be announced soon.</p>
+              )}
             </section>
 
-            <section>
-              <h3 className="text-xl font-bold text-foreground mb-4">Achievements</h3>
-              <div className="bg-card border border-border rounded-lg p-6 space-y-3">
-                {division.achievements.map((achievement) => (
-                  <div key={`${achievement.title}-${achievement.year}`} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-                    <div>
-                      <p className="font-semibold text-foreground">{achievement.title}</p>
-                      <p className="text-sm text-muted-foreground">{achievement.event}</p>
-                    </div>
-                    <span className="text-sm text-primary font-semibold">{achievement.year}</span>
-                  </div>
-                ))}
-              </div>
-            </section>
+            {staff.length > 0 && (
+              <section className="order-3 lg:order-none">
+                <SectionTitle title="Staff" />
+                <ul className="grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3">
+                  {staff.map((member) => (
+                    <PersonTile
+                      key={member.role}
+                      title={member.name}
+                      role={member.role}
+                      photo={member.photo}
+                      initials={nameInitials(member.name)}
+                    />
+                  ))}
+                </ul>
+              </section>
+            )}
           </div>
 
-          <div className="border-t border-border pt-8 mt-12">
-            <Link href="/divisions" className={backLinkClass}>
-              <ArrowLeft className={backLinkArrowClass} />
-              Back to Divisions
-            </Link>
+          <div className="contents lg:flex lg:flex-col lg:gap-12">
+            <section className="order-1 lg:order-none">
+              <SectionTitle
+                title="Matches"
+                href={matchesLink}
+                linkLabel={`All ${shortName(team.name)} matches`}
+              />
+              {matches.length > 0 ? (
+                <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-1">
+                  {matches.map((match) => (
+                    <MatchPlate key={match.id} match={match} />
+                  ))}
+                </div>
+              ) : (
+                <div className="border border-cold/10">
+                  <EmptyState
+                    icon={CalendarDays}
+                    title={`No upcoming matches for ${team.name}`}
+                    body="Fixtures appear here once they are scheduled."
+                  />
+                </div>
+              )}
+            </section>
+
+            {news.length > 0 && (
+              <section className="order-4 lg:order-none">
+                <SectionTitle title="News" href="/news" linkLabel="All news" />
+                <ul>
+                  {news.map((article) => (
+                    <li key={article.id} className="border-t border-cold/10 first:border-t-0">
+                      <Link href={`/news/${article.id}`} className="group block py-3">
+                        <p className={monoLabelClass}>
+                          {article.category}
+                          {formatShortDate(article.date) && ` · ${formatShortDate(article.date)}`}
+                        </p>
+                        <p className="mt-1 text-sm text-cold transition-colors group-hover:text-provela">
+                          {article.title}
+                        </p>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
           </div>
         </Container>
       </main>
+
       <Footer />
     </>
   );

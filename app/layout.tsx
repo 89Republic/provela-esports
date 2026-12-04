@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Chakra_Petch, Geist_Mono } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { ClientLayout } from '@/components/client-layout'
@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono'
 
 export const metadata: Metadata = {
   title: 'Provela Esports | Premier Gaming Organization',
-  description: 'Join Provela Esports - your premier esports organization with multiple divisions, tournaments, and professional streamers.',
+  description: 'Provela Esports: competitive teams, FCX tournaments and creator-led broadcasts across EA FC, CODM, eFootball and more.',
   generator: 'v0.app',
   icons: {
     icon: '/images/LOGOS-03.png',
@@ -23,10 +23,12 @@ export const metadata: Metadata = {
   },
 }
 
-export const viewport = {
+export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
+  // Lets env(safe-area-inset-bottom) report the iPhone home-indicator inset to the bottom bar.
+  viewportFit: 'cover',
 }
 
 export default function RootLayout({

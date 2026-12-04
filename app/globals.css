@@ -167,76 +167,9 @@
   }
 }
 
-@keyframes sponsor-marquee {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-@utility animate-sponsor-marquee {
-  animation: sponsor-marquee 35s linear infinite;
-}
-
-@utility animate-sponsor-marquee-reverse {
-  animation: sponsor-marquee 40s linear infinite reverse;
-}
-
-@utility animate-sponsor-marquee-slow {
-  animation: sponsor-marquee 50s linear infinite;
-}
-
-@keyframes hero-ken-burns {
-  from {
-    transform: scale(1.05);
-  }
-  to {
-    transform: scale(1.1);
-  }
-}
-
-@keyframes hero-sweep {
-  0%,
-  100% {
-    opacity: 0;
-    transform: translateX(-100%) rotate(12deg);
-  }
-  50% {
-    opacity: 1;
-    transform: translateX(200%) rotate(12deg);
-  }
-}
-
-@utility animate-hero-ken-burns {
-  animation: hero-ken-burns 20s ease-in-out infinite alternate;
-}
-
-@utility animate-hero-sweep {
-  animation: hero-sweep 8s ease-in-out infinite;
-}
-
-@utility animate-hero-sweep-delayed {
-  animation: hero-sweep 8s ease-in-out 4s infinite;
-}
-
 /* ============================================================
-   "SIGNAL" BROADCAST SYSTEM — chrome, texture, kinetic type
+   "SIGNAL" BROADCAST SYSTEM — chrome and texture
    ============================================================ */
-
-/* Extruded 3D effect for accent headline words */
-.text-extrude {
-  text-shadow:
-    0 1px 0 #2767ad,
-    0 2px 0 #1f548f,
-    0 3px 0 #194574,
-    0 4px 0 #12365b,
-    0 5px 0 #0d2944,
-    0 6px 0 #081d31,
-    0 8px 10px rgba(0, 0, 0, 0.45),
-    0 12px 22px rgba(0, 0, 0, 0.55);
-}
 
 /* Custom cursor replaces the native pointer (text fields keep theirs) */
 .has-custom-cursor,
@@ -325,51 +258,6 @@
   .grain-overlay {
     opacity: 0.03;
   }
-
-  .text-extrude {
-    text-shadow:
-      0 1px 0 #2767ad,
-      0 2px 0 #1f548f,
-      0 3px 0 #194574,
-      0 4px 6px rgba(0, 0, 0, 0.35);
-  }
-}
-
-/* Kinetic line reveal — headlines arrive, never fade */
-.kinetic-line-wrap { overflow: hidden; display: block; }
-
-@keyframes kinetic-rise {
-  from { transform: translateY(110%); }
-  to { transform: translateY(0); }
-}
-
-.kinetic-line {
-  display: block;
-  transform: translateY(110%);
-}
-.kinetic-line.play {
-  animation: kinetic-rise 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-/* Flowing headline (section headers): the authored lines run together so the title sits
-   on one line when it fits (text-wrap: balance splits it evenly when it doesn't), and the
-   headline rises as one block. */
-.kinetic-flow-clip {
-  display: block;
-  overflow: hidden;
-}
-.kinetic-flow-inner {
-  display: block;
-  transform: translateY(110%);
-}
-.kinetic-flow-inner.play {
-  animation: kinetic-rise 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-.kinetic-flow-inner .kinetic-line-wrap,
-.kinetic-flow-inner .kinetic-line {
-  display: inline;
-  transform: none;
-  animation: none;
 }
 
 /* Impact accent: a single subtle camera nudge (not a shake) */
@@ -439,52 +327,47 @@
   }
 }
 
-/* Perpetual light sweep across a primary CTA face */
-@keyframes cta-sweep {
-  0% { transform: translateX(-150%) skewX(-20deg); }
-  100% { transform: translateX(250%) skewX(-20deg); }
+/* Audit v2: blue corner brackets just outside a featured panel (top-left and
+   bottom-right), as on the hero match panel and the FCX feature panel. */
+.corner-frame {
+  position: relative;
 }
-.cta-sweep::before {
+.corner-frame::before,
+.corner-frame::after {
   content: '';
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 40%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, oklch(1 0 0 / 0.25), transparent);
-  animation: cta-sweep 3.5s ease-in-out infinite;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  border-color: var(--provela-blue);
+  border-style: solid;
+}
+.corner-frame::before {
+  top: -7px;
+  left: -7px;
+  border-width: 2px 0 0 2px;
+}
+.corner-frame::after {
+  right: -7px;
+  bottom: -7px;
+  border-width: 0 2px 2px 0;
 }
 
-/* CRT power-on for broadcast-wall cards */
-@keyframes crt-on {
-  0% { transform: scaleY(0.004) scaleX(0.9); opacity: 0; filter: brightness(3); }
-  40% { transform: scaleY(0.02) scaleX(1); opacity: 1; filter: brightness(3); }
-  60% { transform: scaleY(1) scaleX(1); filter: brightness(1.6); }
-  100% { transform: scaleY(1) scaleX(1); filter: brightness(1); }
+/* Horizontal card rows on phones scroll without a visible scrollbar. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-sponsor-marquee,
-  .animate-sponsor-marquee-reverse,
-  .animate-sponsor-marquee-slow,
-  .animate-hero-ken-burns,
-  .animate-hero-sweep,
-  .animate-hero-sweep-delayed,
   .grain-overlay,
-  .cta-sweep::before,
   .live-dot {
     animation: none !important;
   }
 
   .grain-overlay { opacity: 0.03; }
-
-  .kinetic-line,
-  .kinetic-line.play,
-  .kinetic-flow-inner,
-  .kinetic-flow-inner.play {
-    transform: none !important;
-    animation: none !important;
-  }
 
   .live-dot::after,
   .prize-sheen {

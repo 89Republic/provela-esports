@@ -1,7 +1,7 @@
 import type { ObjectId, WithoutId } from 'mongodb';
 import { DIVISIONS } from '@/lib/constants';
 import { getDb } from '@/lib/mongodb';
-import type { Division } from '@/lib/types';
+import type { Division, DivisionStaff, StaffMember } from '@/lib/types';
 
 export const DIVISIONS_COLLECTION = 'divisions';
 
@@ -11,6 +11,27 @@ export interface DivisionDocument extends Division {
 }
 
 export type DivisionInsert = WithoutId<DivisionDocument>;
+
+/** A staff entry needs a name; one without is dropped so the page never shows an empty tile. */
+function normalizeStaffMember(candidate: unknown): StaffMember | null {
+  if (!candidate || typeof candidate !== 'object') return null;
+  const { name, photo } = candidate as Partial<StaffMember>;
+  const trimmedName = typeof name === 'string' ? name.trim() : '';
+  if (!trimmedName) return null;
+  const trimmedPhoto = typeof photo === 'string' ? photo.trim() : '';
+  return trimmedPhoto ? { name: trimmedName, photo: trimmedPhoto } : { name: trimmedName };
+}
+
+// Keys are only set when filled, so Mongo never stores nulls for empty roles.
+function normalizeStaff(candidate: unknown): DivisionStaff {
+  const source = candidate && typeof candidate === 'object' ? (candidate as DivisionStaff) : {};
+  const staff: DivisionStaff = {};
+  const headCoach = normalizeStaffMember(source.headCoach);
+  const teamManager = normalizeStaffMember(source.teamManager);
+  if (headCoach) staff.headCoach = headCoach;
+  if (teamManager) staff.teamManager = teamManager;
+  return staff;
+}
 
 function normalizeDivision(candidate: Partial<Division>): Division {
   return {
@@ -27,6 +48,7 @@ function normalizeDivision(candidate: Partial<Division>): Division {
     achievements: Array.isArray(candidate.achievements) ? candidate.achievements : [],
     media: Array.isArray(candidate.media) ? candidate.media : [],
     schedule: Array.isArray(candidate.schedule) ? candidate.schedule : [],
+    staff: normalizeStaff(candidate.staff),
   };
 }
 
