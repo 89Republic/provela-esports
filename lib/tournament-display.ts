@@ -1,3 +1,4 @@
+import { getEventStatus, registrationCloseTime } from '@/lib/event-status';
 import type { Tournament } from '@/lib/types';
 import { formatShortDate } from '@/lib/utils';
 
@@ -22,15 +23,64 @@ export function prizeContext(tournament: Tournament): string {
   return when ? `${tournament.name} · ${when}` : tournament.name;
 }
 
-/** "5 Jul" from the schedule's "Registration Closes" item, or '' when there isn't one. */
+/** "5 Jul": the day registration closes, or '' when the event doesn't say. */
 export function registrationClosesOn(tournament: Tournament): string {
-  const item = tournament.schedule.find((s) => /registration\s+close/i.test(s.label));
-  return item ? formatShortDate(item.date) : '';
+  return formatShortDate(registrationCloseTime(tournament));
 }
 
-/** Registration can't be open once the event is over, whatever the flag says. */
+/**
+ * Open while the organiser's switch is on and neither the close time nor the start has
+ * passed. Takes one argument only, so it is safe to hand straight to `find` and `filter`.
+ */
 export function isRegistrationOpen(tournament: Tournament): boolean {
-  return tournament.registrationOpen && tournament.status !== 'past';
+  return getEventStatus(tournament) === 'open';
+}
+
+const byTime = (iso: string) => {
+  const time = new Date(iso).getTime();
+  return Number.isNaN(time) ? 0 : time;
+};
+
+/** The event open for registration; when several are, the one that starts soonest. */
+export function findOpenEvent(events: Tournament[], now: Date = new Date()): Tournament | undefined {
+  return events
+    .filter((event) => getEventStatus(event, now) === 'open')
+    .sort((a, b) => byTime(a.startDate) - byTime(b.startDate))[0];
+}
+
+/** The event being played now; when several are, the one that started most recently. */
+export function findUnderWayEvent(events: Tournament[], now: Date = new Date()): Tournament | undefined {
+  return events
+    .filter((event) => getEventStatus(event, now) === 'live')
+    .sort((a, b) => byTime(b.startDate) - byTime(a.startDate))[0];
+}
+
+/** Announced events that aren't taking registrations, soonest first. */
+export function upcomingEvents(events: Tournament[], now: Date = new Date()): Tournament[] {
+  return events
+    .filter((event) => getEventStatus(event, now) === 'upcoming')
+    .sort((a, b) => byTime(a.startDate) - byTime(b.startDate));
+}
+
+/** Finished events, most recent first. */
+export function pastEvents(events: Tournament[], now: Date = new Date()): Tournament[] {
+  return events
+    .filter((event) => getEventStatus(event, now) === 'past')
+    .sort((a, b) => byTime(b.endDate) - byTime(a.endDate));
+}
+
+/** The winner's name: the event's champion, else the top of its standings, else ''. */
+export function championOf(tournament: Tournament): string {
+  const named = tournament.champion?.name.trim();
+  if (named) return named;
+  const top = [...tournament.standings].sort((a, b) => a.rank - b.rank)[0];
+  return top?.rank === 1 ? top.name : '';
+}
+
+/** The result line for the final ("Grand Final: Provela EA FC 3-2 Apex Eleven"), or ''. */
+export function finalLine(tournament: Tournament): string {
+  const finals = tournament.results.filter((line) => /\bfinal\b/i.test(line) && !/\bsemi/i.test(line));
+  return finals[finals.length - 1] ?? '';
 }
 
 /** "0 of 32" when the event has a capacity, otherwise the plain count. */
