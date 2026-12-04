@@ -934,3 +934,9 @@ export const MANAGEMENT: ManagementMember[] = [
     order: 3,
   },
 ];
+
+/**
+ * The FCX WhatsApp channel. Links to it stay hidden while this is empty, so set it only
+ * once the channel exists.
+ */
+export const FCX_WHATSAPP_CHANNEL_URL = '';
