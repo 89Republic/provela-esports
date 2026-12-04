@@ -132,6 +132,49 @@ export interface Tournament {
   standings: TournamentStandingsEntry[];
   schedule: TournamentScheduleItem[];
   results: string[];
+
+  // Optional facts the FCX pages show when present. Nothing stores or edits them yet.
+  /** UTC ISO. When absent, the schedule item labelled "Registration closes" is used. */
+  registrationClosesAt?: string;
+  /** Display text, e.g. "GH₵ 50 per team" or "Free". */
+  entryFee?: string;
+  prizeSplit?: TournamentPrizeSplit;
+  /** e.g. "Best of three". */
+  rounds?: string;
+  rulesUrl?: string;
+  rulesSizeBytes?: number;
+  /** The most players one team may register. */
+  rosterSize?: number;
+  champion?: TournamentChampion;
+  /** Knockout rounds in playing order, the final last. */
+  bracket?: TournamentBracketRound[];
+}
+
+/** Display text per place, e.g. "GH₵ 600". */
+export interface TournamentPrizeSplit {
+  first: string;
+  second: string;
+  third: string;
+}
+
+export interface TournamentChampion {
+  name: string;
+  photo?: string;
+}
+
+export interface TournamentBracketMatch {
+  id: string;
+  teamA: string;
+  teamB: string;
+  /** Absent until the match is played. */
+  scoreA?: number;
+  scoreB?: number;
+}
+
+export interface TournamentBracketRound {
+  /** "Round of 32", "Semi-finals", "Final". */
+  name: string;
+  matches: TournamentBracketMatch[];
 }
 
 export const STREAMER_PLATFORMS = [
@@ -172,4 +215,49 @@ export interface NewsArticle {
   category: 'Announcements' | 'Results' | 'Tournaments' | 'Community';
   content: string[];
   published: boolean;
+}
+
+export type MatchStatus = 'upcoming' | 'live' | 'past';
+
+/** Provela's score first. */
+export interface MatchScore {
+  us: number;
+  them: number;
+}
+
+/** One fixture of a Provela team, as stored. */
+export interface MatchRecord {
+  id: string;
+  /** Division id of the Provela side. */
+  teamId: string;
+  opponent: string;
+  /** Display line, e.g. "CODM · FCX Open Qualifier". */
+  competition: string;
+  /** UTC ISO start time. Shown in GMT. */
+  startsAt: string;
+  /** The final score. Its presence is what marks a match as played. */
+  score?: MatchScore;
+  streamUrl?: string;
+  /** FCX event this fixture belongs to, when it is one of ours. */
+  eventId?: string;
+  /** How long the match counts as live after its start. Defaults to two hours. */
+  durationMinutes?: number;
+}
+
+/** A fixture with its status. Status is computed from the time and score, never stored. */
+export interface Match extends MatchRecord {
+  status: MatchStatus;
+}
+
+export interface MatchFilters {
+  /** Division id. */
+  teamId?: string;
+  /** A division's `game` value, e.g. "EA SPORTS FC". */
+  game?: string;
+  status?: MatchStatus;
+  /** First day to include, "YYYY-MM-DD" in GMT. */
+  from?: string;
+  /** Last day to include, "YYYY-MM-DD" in GMT. */
+  to?: string;
+  limit?: number;
 }
