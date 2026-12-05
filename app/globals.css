@@ -383,3 +383,51 @@
     opacity: 0.35 !important;
   }
 }
+
+/* Kinetic line reveal: headlines arrive, never fade. Restored for the homepage's
+   "Pick Your World" section. */
+.kinetic-line-wrap { overflow: hidden; display: block; }
+
+@keyframes kinetic-rise {
+  from { transform: translateY(110%); }
+  to { transform: translateY(0); }
+}
+
+.kinetic-line {
+  display: block;
+  transform: translateY(110%);
+}
+.kinetic-line.play {
+  animation: kinetic-rise 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Flowing headline (section headers): the authored lines run together so the title sits
+   on one line when it fits (text-wrap: balance splits it evenly when it doesn't), and the
+   headline rises as one block. */
+.kinetic-flow-clip {
+  display: block;
+  overflow: hidden;
+}
+.kinetic-flow-inner {
+  display: block;
+  transform: translateY(110%);
+}
+.kinetic-flow-inner.play {
+  animation: kinetic-rise 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.kinetic-flow-inner .kinetic-line-wrap,
+.kinetic-flow-inner .kinetic-line {
+  display: inline;
+  transform: none;
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kinetic-line,
+  .kinetic-line.play,
+  .kinetic-flow-inner,
+  .kinetic-flow-inner.play {
+    transform: none !important;
+    animation: none !important;
+  }
+}

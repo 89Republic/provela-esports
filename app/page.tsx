@@ -1,34 +1,33 @@
-import { Navbar } from '@/components/navbar';
 import { Footer } from '@/components/footer';
-import { Hero } from '@/components/home/hero';
-import { ResultsNewsBand } from '@/components/home/results-news-band';
-import { FcxBand } from '@/components/home/fcx-band';
-import { TeamsBand } from '@/components/home/teams-band';
-import { BroadcastPartnersBand } from '@/components/home/broadcast-partners-band';
-import { getSampleMatches } from '@/components/matches/sample-matches';
-import { toMatchView, winsFirst } from '@/components/matches/to-match-view';
+import { FrontPage } from '@/components/home/front-page';
+import { toFrontPageView } from '@/components/home/view';
+import { Navbar } from '@/components/navbar';
+import { formsEnabled } from '@/lib/forms';
+import { getMatches } from '@/lib/matches';
 import { getSiteContent } from '@/lib/site-content';
 
 export default async function Home() {
+  const now = new Date();
   const content = await getSiteContent();
+  // The one matches query. It is empty in production until matches are stored somewhere
+  // real, and the page then gives the space beside the image to FCX, or to the image alone.
+  const matches = await getMatches({}, { divisions: content.divisions, now });
 
-  // Sample matches until Developer A's Matches query lands; only these lines change then.
-  const toView = (status: 'live' | 'upcoming' | 'past', limit?: number) =>
-    getSampleMatches({ status, limit }).map((match) => toMatchView(match, content.divisions));
-  const [live] = toView('live', 1);
-  const upcoming = toView('upcoming', 3);
-  const results = winsFirst(toView('past'));
+  const view = toFrontPageView({
+    matches,
+    divisions: content.divisions,
+    events: content.fcx,
+    news: content.newsArticles,
+    streamers: content.streamers,
+    sponsors: content.sponsors,
+    registerOnSite: formsEnabled(),
+    now,
+  });
 
   return (
     <>
       <Navbar />
-      <main>
-        <Hero live={live} upcoming={upcoming} />
-        <ResultsNewsBand results={results} articles={content.newsArticles} />
-        <FcxBand events={content.fcx} />
-        <TeamsBand divisions={content.divisions} />
-        <BroadcastPartnersBand streamers={content.streamers} sponsors={content.sponsors} />
-      </main>
+      <FrontPage view={view} />
       <Footer />
     </>
   );

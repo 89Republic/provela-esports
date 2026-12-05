@@ -5,7 +5,11 @@ import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'motion/react';
 
-const KEY = 'provela-signal-acquired';
+/** Set in sessionStorage once the boot overlay has played for this visit. */
+export const BOOT_KEY = 'provela-signal-acquired';
+/** Fired on `window` as the overlay starts to clear, so entrances under it can begin. */
+export const BOOT_DONE_EVENT = 'provela:boot-done';
+const KEY = BOOT_KEY;
 const BOOTLINE = 'SIGNAL ACQUIRED — PROVELA ESPORTS NETWORK';
 
 type Phase = 'boot' | 'flash' | 'done';
@@ -36,6 +40,7 @@ export function BootSequence() {
       sessionStorage.setItem(KEY, '1');
       document.body.style.overflow = '';
       setShow(false);
+      window.dispatchEvent(new Event(BOOT_DONE_EVENT));
     };
 
     const cleanup = () => {
