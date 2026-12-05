@@ -107,6 +107,7 @@ export default async function FrontPageStates({
     matches,
     divisions: content.divisions,
     events,
+    featuredMatch: bare ? undefined : content.featuredMatch,
     news: bare ? [] : content.newsArticles,
     streamers: bare ? [] : content.streamers,
     sponsors: bare ? [] : content.sponsors,

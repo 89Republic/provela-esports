@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { divisionHref } from '@/components/teams/team-display';
 import type { Division, Tournament, NewsArticle, Streamer } from '@/lib/types';
 import { cn, formatPrizePool, getDivisionHeroImage } from '@/lib/utils';
 
@@ -160,7 +161,7 @@ export function DivisionCard({ division, variant = 'desktop' }: { division: Divi
   );
 
   return (
-    <Link href={`/divisions/${division.id}`} className="block h-full min-w-0 w-full">
+    <Link href={divisionHref(division)} className="block h-full min-w-0 w-full">
       <div className={cardShellClass}>{variant === 'mobile' ? mobile : desktop}</div>
     </Link>
   );

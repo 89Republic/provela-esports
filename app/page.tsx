@@ -16,6 +16,7 @@ export default async function Home() {
     matches,
     divisions: content.divisions,
     events: content.fcx,
+    featuredMatch: content.featuredMatch,
     news: content.newsArticles,
     streamers: content.streamers,
     sponsors: content.sponsors,

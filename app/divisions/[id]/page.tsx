@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { ArrowLeft, CalendarDays, Trophy } from 'lucide-react';
 import { Navbar } from '@/components/navbar';
 import { Footer } from '@/components/footer';
@@ -13,7 +13,7 @@ import { getSampleMatches } from '@/components/matches/sample-matches';
 import { toMatchView } from '@/components/matches/to-match-view';
 import { isReady } from '@/components/site/nav-config';
 import { PersonTile } from '@/components/teams/person-tile';
-import { tagInitials } from '@/components/teams/team-display';
+import { isCreatorsDivision, isCreatorsDivisionId, tagInitials } from '@/components/teams/team-display';
 import { getSiteContent } from '@/lib/site-content';
 import type { Division, NewsArticle } from '@/lib/types';
 import { formatShortDate, getDivisionHeroImage } from '@/lib/utils';
@@ -28,7 +28,11 @@ async function findTeam(id: string) {
 }
 
 export async function generateMetadata({ params }: TeamPageProps): Promise<Metadata> {
-  const { team } = await findTeam((await params).id);
+  const { id } = await params;
+  const { team } = await findTeam(id);
+  if (isCreatorsDivisionId(id) || (team && isCreatorsDivision(team))) {
+    return { title: 'Creators | Provela Esports' };
+  }
   if (!team) return { title: 'Team not found | Provela Esports' };
   return { title: `${team.name} | Provela Esports`, description: team.tagline || undefined };
 }
@@ -59,7 +63,11 @@ function nameInitials(name: string) {
 }
 
 export default async function TeamPage({ params }: TeamPageProps) {
-  const { content, team } = await findTeam((await params).id);
+  const { id } = await params;
+  const { content, team } = await findTeam(id);
+  if (isCreatorsDivisionId(id) || (team && isCreatorsDivision(team))) {
+    redirect('/streamers');
+  }
   if (!team) notFound();
 
   const heroImage = encodeURI(getDivisionHeroImage(team));

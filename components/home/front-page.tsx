@@ -6,6 +6,7 @@ import { PartnersBlock } from '@/components/home/partners-block';
 import type { FrontPageView } from '@/components/home/view';
 import { Container } from '@/components/layout';
 import { DivisionsScene } from '@/components/scenes/divisions-scene';
+import { FeaturedMatchScene } from '@/components/scenes/featured-match';
 import { FinalCta } from '@/components/scenes/final-cta';
 import { HeroScene } from '@/components/scenes/hero-scene';
 import { TournamentCenter } from '@/components/scenes/tournament-center';
@@ -17,14 +18,14 @@ const COLUMN_RULE =
 
 /**
  * The front page, top to bottom: the full-screen hero; the match bar directly under it
- * when there are matches; Pick Your World; the Command Center; news beside creators; the
- * partners; and the closing call to action.
+ * when there are matches; Pick Your World; the Command Center; the Featured Match scene
+ * when enabled; news beside creators; the partners; and the closing call to action.
  *
- * The hero, Pick Your World, the Command Center and the closing section are the scenes
- * from before the homepage rebuild, restored as they were.
+ * The hero, Pick Your World, the Command Center, Featured Match and the closing section
+ * are the scenes from before the homepage rebuild, restored as they were.
  */
 export function FrontPage({ view }: { view: FrontPageView }) {
-  const { matchBar, divisions, tournaments, news, creators, partners } = view;
+  const { matchBar, divisions, tournaments, featuredMatch, news, creators, partners } = view;
   const hasNews = news.length > 0;
   const hasCreators = creators.length > 0;
 
@@ -48,6 +49,8 @@ export function FrontPage({ view }: { view: FrontPageView }) {
       {/* FCX: the event, its bracket, the countdown, the prize and the way in. It renders
           nothing when there are no events. */}
       <TournamentCenter tournaments={tournaments} />
+
+      {featuredMatch?.enabled && <FeaturedMatchScene match={featuredMatch} />}
 
       {(hasNews || hasCreators) && (
         <Container className="pt-3 lg:pt-12">

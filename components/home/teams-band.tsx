@@ -2,7 +2,7 @@ import { Container } from '@/components/layout';
 import { HScroll } from '@/components/blocks/h-scroll';
 import { ImageTile } from '@/components/blocks/image-tile';
 import { SectionTitle } from '@/components/blocks/section-title';
-import { isCompetingTeam, topHonour } from '@/components/teams/team-display';
+import { divisionHref, isCompetingTeam, topHonour } from '@/components/teams/team-display';
 import type { Division } from '@/lib/types';
 import { getDivisionHeroImage } from '@/lib/utils';
 
@@ -22,7 +22,7 @@ export function TeamsBand({ divisions }: { divisions: Division[] }) {
           {teams.map((team) => (
             <ImageTile
               key={team.id}
-              href={`/divisions/${team.id}`}
+              href={divisionHref(team)}
               image={getDivisionHeroImage(team)}
               eyebrow={team.game}
               title={team.name}

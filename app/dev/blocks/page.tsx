@@ -10,6 +10,7 @@ import { HScroll } from '@/components/blocks/h-scroll';
 import { ImageTile } from '@/components/blocks/image-tile';
 import { MatchPlate } from '@/components/blocks/match-plate';
 import { SectionTitle } from '@/components/blocks/section-title';
+import { divisionHref } from '@/components/teams/team-display';
 import { getSampleMatches } from '@/components/matches/sample-matches';
 import { toMatchView } from '@/components/matches/to-match-view';
 import { getSiteContent } from '@/lib/site-content';
@@ -87,7 +88,7 @@ export default async function BlocksPreviewPage() {
             {content.divisions.slice(0, 3).map((division) => (
               <ImageTile
                 key={division.id}
-                href={`/divisions/${division.id}`}
+                href={divisionHref(division)}
                 image={getDivisionHeroImage(division)}
                 eyebrow={division.game}
                 title={division.name}

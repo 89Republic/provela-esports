@@ -1,7 +1,7 @@
 import { gmtDayLabel, gmtTimeLabel } from '@/lib/gmt';
 import { buildMatchBar } from '@/lib/home-layout';
 import { matchOutcome } from '@/lib/match-status';
-import type { Division, Match, NewsArticle, Sponsor, Streamer, Tournament } from '@/lib/types';
+import type { Division, FeaturedMatch, Match, NewsArticle, Sponsor, Streamer, Tournament } from '@/lib/types';
 import { formatShortDate } from '@/lib/utils';
 
 /**
@@ -67,6 +67,8 @@ export interface FrontPageView {
   divisions: Division[];
   /** Every FCX event, for the Command Center, which picks the one to feature itself. */
   tournaments: Tournament[];
+  /** The featured faceoff from admin, shown when enabled. */
+  featuredMatch?: FeaturedMatch;
   news: NewsItemView[];
   creators: CreatorView[];
   partners: Sponsor[];
@@ -99,6 +101,7 @@ export function toFrontPageView({
   matches,
   divisions,
   events,
+  featuredMatch,
   news,
   streamers,
   sponsors,
@@ -107,6 +110,7 @@ export function toFrontPageView({
   matches: Match[];
   divisions: Division[];
   events: Tournament[];
+  featuredMatch?: FeaturedMatch;
   news: NewsArticle[];
   streamers: Streamer[];
   sponsors: Sponsor[];
@@ -123,6 +127,7 @@ export function toFrontPageView({
     },
     divisions,
     tournaments: events,
+    featuredMatch: featuredMatch?.enabled ? featuredMatch : undefined,
     news: [...news]
       .sort(latestFirst)
       .slice(0, 3)

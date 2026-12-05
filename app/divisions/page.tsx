@@ -2,7 +2,7 @@ import { Navbar } from '@/components/navbar';
 import { Footer } from '@/components/footer';
 import { PageHeader, Container } from '@/components/layout';
 import { ImageTile } from '@/components/blocks/image-tile';
-import { isCompetingTeam, topHonour } from '@/components/teams/team-display';
+import { divisionHref, isCompetingTeam, topHonour } from '@/components/teams/team-display';
 import { getSiteContent } from '@/lib/site-content';
 import { getDivisionHeroImage } from '@/lib/utils';
 
@@ -25,7 +25,7 @@ export default async function TeamsPage() {
             {teams.map((team) => (
               <li key={team.id}>
                 <ImageTile
-                  href={`/divisions/${team.id}`}
+                  href={divisionHref(team)}
                   image={getDivisionHeroImage(team)}
                   eyebrow={team.game}
                   title={team.name}
