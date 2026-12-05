@@ -1,7 +1,8 @@
 import { Navbar } from '@/components/navbar';
 import { Footer } from '@/components/footer';
-import { PageHeader, Container, GridSection } from '@/components/layout';
-import { StreamerCard } from '@/components/cards';
+import { PageHeader, Container } from '@/components/layout';
+import { CreatorCard, CreatorGrid } from '@/components/creators/creator-card';
+import { sectionTitleClass } from '@/components/home/styles';
 import { getSiteContent } from '@/lib/site-content';
 
 export const metadata = {
@@ -24,28 +25,30 @@ export default async function StreamersPage() {
       <main className="py-12 sm:py-16 md:py-20">
         <Container>
           {liveStreamers.length > 0 && (
-            <div className="mb-16">
-              <h2 className="text-2xl font-bold text-foreground mb-8 flex items-center">
-                <span className="w-3 h-3 bg-primary rounded-full mr-3 animate-pulse" />
-                Live Now
+            <section aria-labelledby="creators-live" className="mb-14">
+              <h2 id="creators-live" className={`${sectionTitleClass} mb-6 flex items-center gap-2.5`}>
+                <span aria-hidden className="live-dot size-2 rounded-full bg-signal" />
+                Live now
               </h2>
-              <GridSection cols={4}>
+              <CreatorGrid>
                 {liveStreamers.map((streamer) => (
-                  <StreamerCard key={streamer.id} streamer={streamer} />
+                  <CreatorCard key={streamer.id} creator={streamer} />
                 ))}
-              </GridSection>
-            </div>
+              </CreatorGrid>
+            </section>
           )}
 
           {offlineStreamers.length > 0 && (
-            <div>
-              <h2 className="text-2xl font-bold text-foreground mb-8">Offline</h2>
-              <GridSection cols={4}>
+            <section aria-labelledby="creators-offline">
+              <h2 id="creators-offline" className={`${sectionTitleClass} mb-6`}>
+                Offline
+              </h2>
+              <CreatorGrid>
                 {offlineStreamers.map((streamer) => (
-                  <StreamerCard key={streamer.id} streamer={streamer} />
+                  <CreatorCard key={streamer.id} creator={streamer} />
                 ))}
-              </GridSection>
-            </div>
+              </CreatorGrid>
+            </section>
           )}
         </Container>
       </main>
