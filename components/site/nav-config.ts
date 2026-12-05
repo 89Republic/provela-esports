@@ -36,9 +36,6 @@ export const LEGAL_LINKS: NavItem[] = [
   { href: '/terms', label: 'Terms of service' },
 ];
 
-/** The one persistent call to action. Points at FCX until the registration form ships. */
-export const JOIN_FCX: NavItem = { href: '/fcx', label: 'Join FCX' };
-
 /** Tablet keeps these in the bar and moves everything else under More. */
 export const TABLET_PRIMARY: NavItem[] = [TEAMS, MATCHES, FCX, CREATORS];
 export const TABLET_MORE: NavItem[] = [NEWS, PARTNERS, ...CLUB_LINKS];
