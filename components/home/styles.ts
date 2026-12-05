@@ -57,7 +57,3 @@ export const rowUnderlineClass =
 /** The filled action: one light band crosses it, on the same slant as the prize plate's sheen. */
 export const filledButtonFxClass =
   'relative overflow-hidden before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-1/3 before:-translate-x-[160%] before:-skew-x-[20deg] before:bg-white/30 before:transition-transform before:duration-500 before:ease-out fine:hover:before:translate-x-[460%] motion-reduce:before:hidden';
-
-/** The outlined action fills with the accent from its leading edge, and its label turns dark. */
-export const outlineButtonFxClass =
-  'relative isolate overflow-hidden before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:origin-left before:scale-x-0 before:bg-provela before:transition-transform before:duration-300 before:ease-out fine:hover:text-void fine:hover:before:scale-x-100 motion-reduce:before:transition-none';
