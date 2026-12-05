@@ -74,6 +74,8 @@ export interface MatchScheduleItem {
   competition: string;
   date: string;
   status: 'upcoming' | 'completed';
+  score?: MatchScore;
+  streamUrl?: string;
 }
 
 export interface StaffMember {

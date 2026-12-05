@@ -1,15 +1,28 @@
+import { divisionScheduleToMatches, type MatchDivisionSource } from '@/lib/division-matches';
 import { matchFixtures } from '@/lib/match-fixtures';
 import { filterMatches } from '@/lib/match-filters';
 import { withStatus } from '@/lib/match-status';
-import type { Division, Match, MatchFilters, MatchRecord } from '@/lib/types';
+import type { Match, MatchFilters } from '@/lib/types';
 
 /**
- * Where match records come from. There is no match store yet, so development gets
- * fixtures and production gets nothing: an empty Matches page is honest, an invented
- * fixture is not. Replacing this function's body is all a real store needs.
+ * Resolves match records from division schedules stored in MongoDB. In development,
+ * falls back to `matchFixtures(now)` when divisions do not yet have any upcoming,
+ * live, or scored fixtures.
  */
-async function loadMatchRecords(now: Date): Promise<MatchRecord[]> {
-  return process.env.NODE_ENV === 'development' ? matchFixtures(now) : [];
+async function loadMatches(divisions: MatchDivisionSource[], now: Date): Promise<Match[]> {
+  const fromDivisions = divisionScheduleToMatches(divisions, now);
+  if (process.env.NODE_ENV !== 'development') {
+    return fromDivisions;
+  }
+
+  const hasConfiguredFixtures = fromDivisions.some(
+    (match) => match.status === 'upcoming' || match.status === 'live' || Boolean(match.score),
+  );
+  if (hasConfiguredFixtures) {
+    return fromDivisions;
+  }
+
+  return matchFixtures(now).map((record) => withStatus(record, now));
 }
 
 /**
@@ -17,13 +30,12 @@ async function loadMatchRecords(now: Date): Promise<MatchRecord[]> {
  * this, so they always agree.
  *
  * Returns live matches first, then upcoming soonest first, then results most recent
- * first. Pass `divisions` when filtering by game, since a match only knows its team.
+ * first. Pass `divisions` when filtering by game or reading division fixtures.
  */
 export async function getMatches(
   filters: MatchFilters = {},
-  { divisions = [], now = new Date() }: { divisions?: Pick<Division, 'id' | 'game'>[]; now?: Date } = {},
+  { divisions = [], now = new Date() }: { divisions?: MatchDivisionSource[]; now?: Date } = {},
 ): Promise<Match[]> {
-  const records = await loadMatchRecords(now);
-  const matches = records.map((record) => withStatus(record, now));
+  const matches = await loadMatches(divisions, now);
   return filterMatches(matches, filters, divisions);
 }

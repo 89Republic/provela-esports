@@ -1,7 +1,7 @@
 import type { ObjectId, WithoutId } from 'mongodb';
 import { DIVISIONS } from '@/lib/constants';
 import { getDb } from '@/lib/mongodb';
-import type { Division, DivisionStaff, StaffMember } from '@/lib/types';
+import type { Division, DivisionStaff, MatchScheduleItem, MatchScore, StaffMember } from '@/lib/types';
 
 export const DIVISIONS_COLLECTION = 'divisions';
 
@@ -33,6 +33,48 @@ function normalizeStaff(candidate: unknown): DivisionStaff {
   return staff;
 }
 
+function normalizeMatchScore(candidate: unknown): MatchScore | undefined {
+  if (!candidate || typeof candidate !== 'object') return undefined;
+  const { us, them } = candidate as Partial<MatchScore>;
+  if (
+    typeof us !== 'number'
+    || typeof them !== 'number'
+    || !Number.isFinite(us)
+    || !Number.isFinite(them)
+    || us < 0
+    || them < 0
+  ) {
+    return undefined;
+  }
+  return { us: Math.trunc(us), them: Math.trunc(them) };
+}
+
+function normalizeScheduleItem(candidate: unknown, index: number): MatchScheduleItem | null {
+  if (!candidate || typeof candidate !== 'object') return null;
+  const raw = candidate as Partial<MatchScheduleItem>;
+  const opponent = typeof raw.opponent === 'string' ? raw.opponent.trim() : '';
+  const competition = typeof raw.competition === 'string' ? raw.competition.trim() : '';
+  const date = typeof raw.date === 'string' ? raw.date.trim() : '';
+  const streamUrl = typeof raw.streamUrl === 'string' ? raw.streamUrl.trim() : '';
+  if (!opponent && !competition && !date && !streamUrl) return null;
+
+  const id = typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : `sch-${Date.now()}-${index}`;
+  const score = normalizeMatchScore(raw.score);
+  const status: MatchScheduleItem['status'] = raw.status === 'completed' || score ? 'completed' : 'upcoming';
+
+  const item: MatchScheduleItem = { id, opponent, competition, date, status };
+  if (score && status === 'completed') item.score = score;
+  if (streamUrl) item.streamUrl = streamUrl;
+  return item;
+}
+
+function normalizeSchedule(candidate: unknown): MatchScheduleItem[] {
+  if (!Array.isArray(candidate)) return [];
+  return candidate
+    .map((item, index) => normalizeScheduleItem(item, index))
+    .filter((item): item is MatchScheduleItem => item !== null);
+}
+
 function normalizeDivision(candidate: Partial<Division>): Division {
   return {
     id: candidate.id?.trim() ?? '',
@@ -47,7 +89,7 @@ function normalizeDivision(candidate: Partial<Division>): Division {
     roster: Array.isArray(candidate.roster) ? candidate.roster : [],
     achievements: Array.isArray(candidate.achievements) ? candidate.achievements : [],
     media: Array.isArray(candidate.media) ? candidate.media : [],
-    schedule: Array.isArray(candidate.schedule) ? candidate.schedule : [],
+    schedule: normalizeSchedule(candidate.schedule),
     staff: normalizeStaff(candidate.staff),
   };
 }

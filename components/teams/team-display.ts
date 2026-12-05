@@ -8,7 +8,7 @@ const NOT_TEAMS = new Set(['fcx', 'streamers']);
 const CREATOR_DIVISION_IDS = new Set(['streamers', 'provela-live']);
 const CREATOR_DIVISION_NAMES = new Set(['provela live', 'provela-live']);
 
-export function isCompetingTeam(division: Division): boolean {
+export function isCompetingTeam(division: Pick<Division, 'id'>): boolean {
   return !NOT_TEAMS.has(division.id);
 }
 

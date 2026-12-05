@@ -1,12 +1,10 @@
 import type { MatchView } from '@/components/blocks/match-plate';
-import type { SampleMatch } from '@/components/matches/sample-matches';
-import type { Division } from '@/lib/types';
+import type { Division, Match } from '@/lib/types';
 
 /**
- * The one place match data meets the plates. At the swap to Developer A's
- * Match entity, only the input type here changes.
+ * The one place match data meets the plates.
  */
-export function toMatchView(match: SampleMatch, divisions: Division[]): MatchView {
+export function toMatchView(match: Match, divisions: Division[]): MatchView {
   const team = divisions.find((division) => division.id === match.teamId);
   return {
     id: match.id,

@@ -9,11 +9,11 @@ import { EmptyState } from '@/components/blocks/empty-state';
 import { MatchPlate } from '@/components/blocks/match-plate';
 import { SectionTitle } from '@/components/blocks/section-title';
 import { monoLabelClass } from '@/components/blocks/styles';
-import { getSampleMatches } from '@/components/matches/sample-matches';
 import { toMatchView } from '@/components/matches/to-match-view';
 import { isReady } from '@/components/site/nav-config';
 import { PersonTile } from '@/components/teams/person-tile';
 import { isCreatorsDivision, isCreatorsDivisionId, tagInitials } from '@/components/teams/team-display';
+import { getMatches } from '@/lib/matches';
 import { getSiteContent } from '@/lib/site-content';
 import type { Division, NewsArticle } from '@/lib/types';
 import { formatShortDate, getDivisionHeroImage } from '@/lib/utils';
@@ -73,10 +73,13 @@ export default async function TeamPage({ params }: TeamPageProps) {
   const heroImage = encodeURI(getDivisionHeroImage(team));
   const honours = team.achievements.filter((achievement) => achievement.title.trim()).slice(0, 2);
 
-  // Sample matches until Developer A's query lands: live, the next fixture, the latest result.
-  const toView = (status: 'live' | 'upcoming' | 'past') =>
-    getSampleMatches({ teamId: team.id, status, limit: 1 }).map((match) => toMatchView(match, content.divisions));
-  const matches = [...toView('live'), ...toView('upcoming'), ...toView('past')];
+  const now = new Date();
+  const [live, upcoming, past] = await Promise.all([
+    getMatches({ teamId: team.id, status: 'live', limit: 1 }, { divisions: content.divisions, now }),
+    getMatches({ teamId: team.id, status: 'upcoming', limit: 3 }, { divisions: content.divisions, now }),
+    getMatches({ teamId: team.id, status: 'past', limit: 1 }, { divisions: content.divisions, now }),
+  ]);
+  const matches = [...live, ...upcoming, ...past].map((match) => toMatchView(match, content.divisions));
 
   const staff = [
     team.staff?.headCoach && { ...team.staff.headCoach, role: 'Head coach' },
