@@ -16,7 +16,6 @@ import {
 import {
   CLUB_LINKS,
   EXPLORE_LINKS,
-  JOIN_FCX,
   TABLET_MORE,
   TABLET_PRIMARY,
   isActive,
@@ -122,19 +121,13 @@ export function Navbar() {
           </nav>
 
           {/* tablet: four links plus More */}
-          <nav aria-label="Main" className="mr-auto hidden items-center md:flex lg:hidden">
+          <nav aria-label="Main" className="hidden items-center md:flex lg:hidden">
             {visible(TABLET_PRIMARY).map((item) => (
               <NavLink key={item.href} item={item} pathname={pathname} />
             ))}
             <NavGroup label="More" items={TABLET_MORE} pathname={pathname} />
           </nav>
 
-          <Link
-            href={JOIN_FCX.href}
-            className="inline-flex h-11 shrink-0 items-center border border-provela px-4 font-gaming text-xs font-semibold uppercase tracking-[0.15em] text-provela transition-colors hover:bg-provela/10 md:h-9"
-          >
-            {JOIN_FCX.label}
-          </Link>
         </div>
       </header>
 

@@ -431,3 +431,48 @@
     animation: none !important;
   }
 }
+
+/* Full-screen hero, restored: the extruded accent word in the headline and the light
+   sweep across its primary button. */
+.text-extrude {
+  text-shadow:
+    0 1px 0 #2767ad,
+    0 2px 0 #1f548f,
+    0 3px 0 #194574,
+    0 4px 0 #12365b,
+    0 5px 0 #0d2944,
+    0 6px 0 #081d31,
+    0 8px 10px rgba(0, 0, 0, 0.45),
+    0 12px 22px rgba(0, 0, 0, 0.55);
+}
+
+@media (max-width: 767px) {
+  .text-extrude {
+    text-shadow:
+      0 1px 0 #2767ad,
+      0 2px 0 #1f548f,
+      0 3px 0 #194574,
+      0 4px 6px rgba(0, 0, 0, 0.35);
+  }
+}
+
+@keyframes cta-sweep {
+  0% { transform: translateX(-150%) skewX(-20deg); }
+  100% { transform: translateX(250%) skewX(-20deg); }
+}
+.cta-sweep::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, oklch(1 0 0 / 0.25), transparent);
+  animation: cta-sweep 3.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cta-sweep::before {
+    animation: none !important;
+  }
+}

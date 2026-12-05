@@ -46,7 +46,7 @@ export function SectionHeading({
  * "Live" as a tinted pill. The two colours are the Figma styles Status/Live tint and
  * Status/Live on tint, which the theme does not hold yet.
  */
-export function LiveBadge({ className }: { className?: string }) {
+export function LiveBadge({ className, pulse = false }: { className?: string; pulse?: boolean }) {
   return (
     <span
       className={cn(
@@ -54,6 +54,8 @@ export function LiveBadge({ className }: { className?: string }) {
         className,
       )}
     >
+      {/* The site's live pulse, for the one place a match is being played right now. */}
+      {pulse && <span aria-hidden className="live-dot mr-1.5 size-1.5 shrink-0 rounded-full bg-[#ffdfdd]" />}
       Live
     </span>
   );

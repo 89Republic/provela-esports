@@ -8,8 +8,8 @@ function isRealPhoto(photo?: string): photo is string {
 }
 
 /**
- * A squad member or staff tile: photo or initials, then the main line, an optional
- * second line and the role. A compact row on phones, a vertical tile from 768px.
+ * A squad member or staff tile: a portrait photo or initials, then the main line, an
+ * optional second line and the role. A compact row on phones, a vertical tile from 768px.
  */
 export function PersonTile({
   title,
@@ -26,16 +26,14 @@ export function PersonTile({
 }) {
   return (
     <li className="flex items-center gap-3 border border-cold/10 bg-abyss/60 p-2 md:block md:p-0">
-      <div
-        className={cn(
-          'relative flex size-10 shrink-0 items-center justify-center overflow-hidden bg-provela-deep md:h-24 md:w-full',
-        )}
-      >
+      {/* A 4:5 portrait, so a studio photo shows the person and not just the space above
+          them. Anchored to the top, where heads are. */}
+      <div className="relative flex aspect-4/5 w-14 shrink-0 items-center justify-center overflow-hidden bg-provela-deep md:w-full">
         {isRealPhoto(photo) ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={encodeURI(photo)} alt="" className="absolute inset-0 size-full object-cover object-top" />
         ) : (
-          <span aria-hidden className="font-gaming text-sm font-bold uppercase tracking-wide text-cold md:text-xl">
+          <span aria-hidden className="font-gaming text-sm font-bold uppercase tracking-wide text-cold md:text-4xl">
             {initials}
           </span>
         )}

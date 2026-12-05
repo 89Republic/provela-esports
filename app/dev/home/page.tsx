@@ -18,11 +18,9 @@ const STATES = {
   live: 'Live match',
   next: 'Next fixture leads',
   results: 'Results only',
-  fcx: 'No matches, event open',
-  none: 'No matches, no open event',
-  quiet: 'Matches, no FCX at all',
-  strip: 'Matches, event under way only',
-  empty: 'Nothing but teams',
+  none: 'No matches',
+  quiet: 'Matches, no FCX events',
+  empty: 'Nothing but divisions',
 } as const;
 
 type StateKey = keyof typeof STATES;
@@ -69,7 +67,7 @@ function underWayEvent(base: Tournament | undefined, now: Date): Tournament[] {
 
 /**
  * Development-only: the front page in each of its states. Local data always has a live
- * match and no open event, so the real page can only ever show one of them. Add
+ * match, so the real page can only ever show one of them. Add
  * `&chrome=0` to hide the state picker for a clean screenshot. Not served in production.
  */
 export default async function FrontPageStates({
@@ -88,7 +86,7 @@ export default async function FrontPageStates({
   const matches =
     state === 'live' || state === 'quiet'
       ? all
-      : state === 'next' || state === 'strip'
+      : state === 'next'
         ? all.filter((match) => match.status !== 'live')
         : state === 'results'
           ? all.filter((match) => match.status === 'past')
@@ -102,12 +100,7 @@ export default async function FrontPageStates({
     content.fcx.find((event) => event.id === 'fcx-pro-series-s2'),
     now,
   );
-  const events =
-    state === 'quiet' || state === 'empty'
-      ? []
-      : state === 'none' || state === 'strip'
-        ? underWay
-        : [...open, ...underWay];
+  const events = state === 'quiet' || state === 'empty' ? [] : [...underWay, ...open];
 
   const bare = state === 'empty';
   const view = toFrontPageView({
@@ -117,8 +110,6 @@ export default async function FrontPageStates({
     news: bare ? [] : content.newsArticles,
     streamers: bare ? [] : content.streamers,
     sponsors: bare ? [] : content.sponsors,
-    registerOnSite: true,
-    now,
   });
 
   return (

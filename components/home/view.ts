@@ -1,8 +1,6 @@
-import { registrationCloseTime } from '@/lib/event-status';
-import { gmtDayLabel, gmtSpanLabel, gmtTimeLabel } from '@/lib/gmt';
-import { homeLayout, type HomeSlot } from '@/lib/home-slot';
+import { gmtDayLabel, gmtTimeLabel } from '@/lib/gmt';
+import { buildMatchBar } from '@/lib/home-layout';
 import { matchOutcome } from '@/lib/match-status';
-import { prizeContext, teamsCount } from '@/lib/tournament-display';
 import type { Division, Match, NewsArticle, Sponsor, Streamer, Tournament } from '@/lib/types';
 import { formatShortDate } from '@/lib/utils';
 
@@ -27,34 +25,20 @@ export interface RailMatchView {
   watchHref?: string;
 }
 
-export interface RailView {
-  /** The match being played now: the lead block, with Watch live. */
+export interface MatchPlateView {
+  kind: 'next' | 'result';
+  match: RailMatchView;
+}
+
+export interface MatchBarView {
+  /** The match being played now: the lead cell, with Watch live. */
   live?: RailMatchView;
   /** With nothing live, the next fixture leads instead. */
   leadNext?: RailMatchView;
-  /** Fixtures listed under "Next". */
-  next: RailMatchView[];
-  /** True when there is nothing live and nothing ahead, so "Next" says so. */
+  /** True when there is nothing live and nothing ahead, so the lead cell says so. */
   noFixtures: boolean;
-  results: RailMatchView[];
-}
-
-export interface FcxView {
-  id: string;
-  name: string;
-  href: string;
-  /** "Open now · Closes Sun 5 Jul" */
-  status: string;
-  facts: { label: string; value: string }[];
-  prizePool: string;
-  prizeContext: string;
-  registerHref: string;
-}
-
-export interface UnderWayView {
-  /** "FCX Pro Series S2 · Grand final 15 Jun" */
-  line: string;
-  href: string;
+  /** Up to three: fixtures ahead first, then results. */
+  plates: MatchPlateView[];
 }
 
 export interface NewsItemView {
@@ -77,16 +61,14 @@ export interface CreatorView {
 }
 
 export interface FrontPageView {
-  slot: HomeSlot;
-  rail?: RailView;
-  /** The event open for registration. Shown beside the image or in the row below, by `slot`. */
-  fcx?: FcxView;
-  /** The event being played. Inside the FCX block when there is one, else a strip. */
-  underWay?: UnderWayView;
-  news: NewsItemView[];
-  creators: CreatorView[];
+  /** Matches directly under the hero. Absent when there are none. */
+  matchBar?: MatchBarView;
   /** Every division, for the "Pick Your World" wall. */
   divisions: Division[];
+  /** Every FCX event, for the Command Center, which picks the one to feature itself. */
+  tournaments: Tournament[];
+  news: NewsItemView[];
+  creators: CreatorView[];
   partners: Sponsor[];
 }
 
@@ -107,26 +89,6 @@ function toRailMatch(match: Match, divisions: Division[]): RailMatchView {
   };
 }
 
-function toFcx(event: Tournament, registerOnSite: boolean): FcxView {
-  const closes = gmtDayLabel(registrationCloseTime(event));
-  const facts = [
-    { label: 'Teams', value: teamsCount(event) },
-    { label: 'Dates', value: gmtSpanLabel(event.startDate, event.endDate, { year: false }) },
-    { label: 'Game', value: event.game },
-  ];
-  return {
-    id: event.id,
-    name: event.name,
-    href: `/fcx/${event.id}`,
-    status: closes ? `Open now · Closes ${closes}` : 'Open now',
-    facts: facts.filter((fact) => fact.value.trim()),
-    prizePool: event.prizePool,
-    prizeContext: prizeContext(event),
-    // Until entries have somewhere to go, Register leads to the event page, as it does today.
-    registerHref: registerOnSite ? `/fcx/${event.id}/register` : `/fcx/${event.id}`,
-  };
-}
-
 function newsMeta(article: NewsArticle): string {
   return [article.category, formatShortDate(article.date)].filter(Boolean).join(' · ');
 }
@@ -140,8 +102,6 @@ export function toFrontPageView({
   news,
   streamers,
   sponsors,
-  registerOnSite,
-  now = new Date(),
 }: {
   /** In `getMatches` order. */
   matches: Match[];
@@ -150,33 +110,19 @@ export function toFrontPageView({
   news: NewsArticle[];
   streamers: Streamer[];
   sponsors: Sponsor[];
-  /** True once the registration form can send entries. */
-  registerOnSite: boolean;
-  now?: Date;
 }): FrontPageView {
-  const layout = homeLayout(matches, events, now);
+  const bar = buildMatchBar(matches);
   const view = (match: Match) => toRailMatch(match, divisions);
 
-  let rail: RailView | undefined;
-  if (layout.rail) {
-    const { live, next, results } = layout.rail;
-    rail = {
-      live: live && view(live),
-      leadNext: live ? undefined : next[0] && view(next[0]),
-      next: (live ? next : next.slice(1)).map(view),
-      noFixtures: !live && next.length === 0,
-      results: results.map(view),
-    };
-  }
-
   return {
-    slot: layout.slot,
-    rail,
-    fcx: layout.openEvent && toFcx(layout.openEvent, registerOnSite),
-    underWay: layout.underWayEvent && {
-      line: prizeContext(layout.underWayEvent),
-      href: `/fcx/${layout.underWayEvent.id}`,
+    matchBar: bar && {
+      live: bar.live && view(bar.live),
+      leadNext: bar.leadNext && view(bar.leadNext),
+      noFixtures: bar.noFixtures,
+      plates: bar.plates.map((plate) => ({ kind: plate.kind, match: view(plate.match) })),
     },
+    divisions,
+    tournaments: events,
     news: [...news]
       .sort(latestFirst)
       .slice(0, 3)
@@ -199,7 +145,6 @@ export function toFrontPageView({
         image: creator.avatar,
         live: creator.status === 'live',
       })),
-    divisions,
     partners: sponsors,
   };
 }

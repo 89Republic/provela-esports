@@ -1,12 +1,8 @@
 'use client';
 
 import { useEffect, useState, type ComponentProps } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
 import { Reveal } from '@/components/motion/reveal';
 import { useBootDone } from '@/hooks/use-boot-done';
-
-/** The site's cinematic ease, as in Reveal. */
-const EASE = [0.16, 1, 0.3, 1] as const;
 
 /** How long after the page opens an entrance still counts as part of the opening. */
 const OPENING_MS = 400;
@@ -34,23 +30,4 @@ export function Entrance({
   }, [bootDone]);
 
   return <Reveal {...props} delay={opening && openingDelay !== undefined ? openingDelay : delay} hold={!bootDone} />;
-}
-
-/**
- * The lead image settling: it starts a touch large and eases to rest as the page opens.
- * The picture itself is visible from the first paint; only its scale moves.
- */
-export function SettleIn({ children, className }: { children: React.ReactNode; className?: string }) {
-  const bootDone = useBootDone();
-  const reduced = useReducedMotion();
-  return (
-    <motion.div
-      className={className}
-      initial={{ scale: 1.06 }}
-      animate={{ scale: bootDone || reduced ? 1 : 1.06 }}
-      transition={reduced ? { duration: 0 } : { duration: 1.6, ease: EASE }}
-    >
-      {children}
-    </motion.div>
-  );
 }
