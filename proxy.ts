@@ -38,10 +38,6 @@ export async function proxy(request: NextRequest) {
       return NextResponse.next();
     }
 
-    if (pathname === '/api/admin/users' && request.method === 'POST') {
-      return NextResponse.next();
-    }
-
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
     }

@@ -7,6 +7,7 @@ import { BrandLogo } from '@/components/brand-logo';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { safeAdminRedirectPath } from '@/lib/admin-redirect';
 
 function AdminLoginForm() {
   const router = useRouter();
@@ -37,7 +38,7 @@ function AdminLoginForm() {
         return;
       }
 
-      router.replace(nextPath);
+      router.replace(safeAdminRedirectPath(nextPath, window.location.origin));
       router.refresh();
     } catch {
       setError('Something went wrong. Please try again.');
