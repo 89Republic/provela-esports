@@ -1,11 +1,5 @@
 import { NextResponse } from 'next/server';
-import {
-  countAdmins,
-  createAdmin,
-  findAdminByEmail,
-  listAdmins,
-  toAdminPublic,
-} from '@/lib/admin';
+import { createAdmin, findAdminByEmail, listAdmins, toAdminPublic } from '@/lib/admin';
 import { getCurrentAdmin, hashPassword } from '@/lib/admin-auth';
 
 export async function GET() {
@@ -20,6 +14,11 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const currentAdmin = await getCurrentAdmin();
+    if (!currentAdmin) {
+      return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
+    }
+
     const body = (await request.json()) as {
       email?: string;
       password?: string;
@@ -36,14 +35,6 @@ export async function POST(request: Request) {
 
     if (password.length < 8) {
       return NextResponse.json({ error: 'Password must be at least 8 characters.' }, { status: 400 });
-    }
-
-    const adminCount = await countAdmins();
-    if (adminCount > 0) {
-      const currentAdmin = await getCurrentAdmin();
-      if (!currentAdmin) {
-        return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
-      }
     }
 
     const existing = await findAdminByEmail(email);
