@@ -1,7 +1,15 @@
-import type { ObjectId, WithoutId } from 'mongodb';
 import { DIVISIONS } from '@/lib/constants';
-import { getDb } from '@/lib/mongodb';
-import type { Division, DivisionStaff, MatchScheduleItem, MatchScore, StaffMember } from '@/lib/types';
+import { generateObjectId, isUniqueViolation, query } from '@/lib/db';
+import type {
+  Division,
+  DivisionAchievement,
+  DivisionMediaItem,
+  DivisionStaff,
+  MatchScheduleItem,
+  MatchScore,
+  PlayerProfile,
+  StaffMember,
+} from '@/lib/types';
 
 export const DIVISIONS_COLLECTION = 'divisions';
 
@@ -10,7 +18,27 @@ export interface DivisionDocument extends Division {
   updatedAt: Date;
 }
 
-export type DivisionInsert = WithoutId<DivisionDocument>;
+export type DivisionInsert = DivisionDocument;
+
+interface DivisionRow extends Record<string, unknown> {
+  _id: string;
+  id: string;
+  name: string;
+  game: string;
+  tagline: string | null;
+  description: string | null;
+  icon: string | null;
+  teams: number;
+  players: number;
+  featured: boolean;
+  roster: unknown;
+  achievements: unknown;
+  media: unknown;
+  schedule: unknown;
+  staff: unknown;
+  createdAt: Date | string;
+  updatedAt: Date | string;
+}
 
 /** A staff entry needs a name; one without is dropped so the page never shows an empty tile. */
 function normalizeStaffMember(candidate: unknown): StaffMember | null {
@@ -22,7 +50,7 @@ function normalizeStaffMember(candidate: unknown): StaffMember | null {
   return trimmedPhoto ? { name: trimmedName, photo: trimmedPhoto } : { name: trimmedName };
 }
 
-// Keys are only set when filled, so Mongo never stores nulls for empty roles.
+// Keys are only set when filled, so DB never stores nulls for empty roles.
 function normalizeStaff(candidate: unknown): DivisionStaff {
   const source = candidate && typeof candidate === 'object' ? (candidate as DivisionStaff) : {};
   const staff: DivisionStaff = {};
@@ -77,12 +105,12 @@ function normalizeSchedule(candidate: unknown): MatchScheduleItem[] {
 
 function normalizeDivision(candidate: Partial<Division>): Division {
   return {
-    id: candidate.id?.trim() ?? '',
-    name: candidate.name?.trim() ?? '',
-    game: candidate.game?.trim() ?? '',
-    tagline: candidate.tagline?.trim() ?? '',
-    description: candidate.description?.trim() ?? '',
-    icon: candidate.icon?.trim() ?? '',
+    id: typeof candidate.id === 'string' ? candidate.id.trim() : '',
+    name: typeof candidate.name === 'string' ? candidate.name.trim() : '',
+    game: typeof candidate.game === 'string' ? candidate.game.trim() : '',
+    tagline: typeof candidate.tagline === 'string' ? candidate.tagline.trim() : '',
+    description: typeof candidate.description === 'string' ? candidate.description.trim() : '',
+    icon: typeof candidate.icon === 'string' ? candidate.icon.trim() : '',
     teams: typeof candidate.teams === 'number' ? candidate.teams : 1,
     players: typeof candidate.players === 'number' ? candidate.players : 0,
     featured: Boolean(candidate.featured),
@@ -94,89 +122,95 @@ function normalizeDivision(candidate: Partial<Division>): Division {
   };
 }
 
-export function toDivision(doc: DivisionDocument & { _id?: unknown }): Division {
-  const {
-    _id: _mongoId,
-    createdAt: _createdAt,
-    updatedAt: _updatedAt,
-    ...division
-  } = doc;
-  return division;
+export function toDivision(row: DivisionRow | (DivisionDocument & { _id?: unknown })): Division {
+  return normalizeDivision({
+    id: row.id,
+    name: row.name,
+    game: row.game,
+    tagline: row.tagline ?? '',
+    description: row.description ?? '',
+    icon: row.icon ?? '',
+    teams: typeof row.teams === 'number' ? row.teams : Number(row.teams ?? 1),
+    players: typeof row.players === 'number' ? row.players : Number(row.players ?? 0),
+    featured: Boolean(row.featured),
+    roster: Array.isArray(row.roster) ? (row.roster as PlayerProfile[]) : [],
+    achievements: Array.isArray(row.achievements) ? (row.achievements as DivisionAchievement[]) : [],
+    media: Array.isArray(row.media) ? (row.media as DivisionMediaItem[]) : [],
+    schedule: Array.isArray(row.schedule) ? (row.schedule as MatchScheduleItem[]) : [],
+    staff: row.staff && typeof row.staff === 'object' ? (row.staff as DivisionStaff) : {},
+  });
 }
 
-export async function getDivisionsCollection() {
-  const db = await getDb();
-  return db.collection<DivisionDocument>(DIVISIONS_COLLECTION);
-}
-
-async function dedupeDivisionsBySlug() {
-  const collection = await getDivisionsCollection();
-  const docs = await collection.find().sort({ updatedAt: -1, createdAt: -1 }).toArray();
-  const seen = new Set<string>();
-  const duplicateIds: ObjectId[] = [];
-
-  for (const doc of docs) {
-    if (seen.has(doc.id)) {
-      duplicateIds.push(doc._id);
-    } else {
-      seen.add(doc.id);
-    }
-  }
-
-  if (duplicateIds.length > 0) {
-    await collection.deleteMany({ _id: { $in: duplicateIds } });
-  }
-}
-
-async function ensureDivisionsIndex() {
-  const collection = await getDivisionsCollection();
-  await dedupeDivisionsBySlug();
-  await collection.createIndex({ id: 1 }, { unique: true });
-}
-
-async function isDuplicateKeyError(error: unknown) {
-  return (
-    typeof error === 'object'
-    && error !== null
-    && 'code' in error
-    && (error as { code?: number }).code === 11000
+async function insertDivisionRow(division: Division, createdAt: Date, updatedAt: Date) {
+  await query(
+    `INSERT INTO divisions (
+       _id, id, name, game, tagline, description, icon, teams, players, featured,
+       roster, achievements, media, schedule, staff, "createdAt", "updatedAt"
+     )
+     VALUES (
+       $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
+       $11::jsonb, $12::jsonb, $13::jsonb, $14::jsonb, $15::jsonb, $16, $17
+     )`,
+    [
+      generateObjectId(),
+      division.id,
+      division.name,
+      division.game,
+      division.tagline,
+      division.description,
+      division.icon,
+      division.teams,
+      division.players,
+      Boolean(division.featured),
+      JSON.stringify(division.roster),
+      JSON.stringify(division.achievements),
+      JSON.stringify(division.media),
+      JSON.stringify(division.schedule),
+      JSON.stringify(division.staff ?? {}),
+      createdAt,
+      updatedAt,
+    ],
   );
 }
 
 export async function ensureDivisionsSeeded() {
-  const collection = await getDivisionsCollection();
-  await ensureDivisionsIndex();
-
-  const count = await collection.countDocuments();
-  if (count > 0) return;
+  const countRows = await query<{ count: number }>(
+    `SELECT COUNT(*)::int AS count FROM divisions`,
+  );
+  if ((countRows[0]?.count ?? 0) > 0) return;
 
   const now = new Date();
-  try {
-    await collection.insertMany(
-      DIVISIONS.map((division) => ({
-        ...normalizeDivision(division),
-        createdAt: now,
-        updatedAt: now,
-      })),
-    );
-  } catch (error) {
-    // Another request may have seeded first during a cold start.
-    if (!isDuplicateKeyError(error)) throw error;
+  for (const raw of DIVISIONS) {
+    try {
+      await insertDivisionRow(normalizeDivision(raw), now, now);
+    } catch (error) {
+      if (!isUniqueViolation(error)) throw error;
+    }
   }
 }
 
 export async function listDivisions(): Promise<Division[]> {
   await ensureDivisionsSeeded();
-  const collection = await getDivisionsCollection();
-  const docs = await collection.find().sort({ name: 1 }).toArray();
-  return docs.map(toDivision);
+  const rows = await query<DivisionRow>(
+    `SELECT _id, id, name, game, tagline, description, icon, teams, players, featured,
+            roster, achievements, media, schedule, staff, "createdAt", "updatedAt"
+     FROM divisions
+     ORDER BY name ASC`,
+  );
+  return rows.map(toDivision);
 }
 
 export async function findDivisionById(id: string): Promise<Division | null> {
   await ensureDivisionsSeeded();
-  const collection = await getDivisionsCollection();
-  const doc = await collection.findOne({ id });
-  return doc ? toDivision(doc) : null;
+  const rows = await query<DivisionRow>(
+    `SELECT _id, id, name, game, tagline, description, icon, teams, players, featured,
+            roster, achievements, media, schedule, staff, "createdAt", "updatedAt"
+     FROM divisions
+     WHERE id = $1
+     LIMIT 1`,
+    [id],
+  );
+  return rows[0] ? toDivision(rows[0]) : null;
 }
 
 export async function createDivision(input: Partial<Division>): Promise<Division> {
@@ -189,53 +223,91 @@ export async function createDivision(input: Partial<Division>): Promise<Division
     division.id = `div-${Date.now()}`;
   }
 
-  const collection = await getDivisionsCollection();
-  const existing = await collection.findOne({ id: division.id });
-  if (existing) {
+  const existing = await query<{ id: string }>(
+    `SELECT id FROM divisions WHERE id = $1 LIMIT 1`,
+    [division.id],
+  );
+  if (existing.length > 0) {
     throw new Error('A division with this ID already exists.');
   }
 
+  division.players = division.roster.length || division.players;
   const now = new Date();
-  const doc: DivisionInsert = {
-    ...division,
-    players: division.roster.length || division.players,
-    createdAt: now,
-    updatedAt: now,
-  };
+  try {
+    await insertDivisionRow(division, now, now);
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      throw new Error('A division with this ID already exists.');
+    }
+    throw error;
+  }
 
-  await collection.insertOne(doc);
   return division;
 }
 
 export async function updateDivision(id: string, input: Partial<Division>): Promise<Division | null> {
-  const collection = await getDivisionsCollection();
-  const existing = await collection.findOne({ id });
-  if (!existing) return null;
+  const existingRows = await query<DivisionRow>(
+    `SELECT _id, id, name, game, tagline, description, icon, teams, players, featured,
+            roster, achievements, media, schedule, staff, "createdAt", "updatedAt"
+     FROM divisions
+     WHERE id = $1
+     LIMIT 1`,
+    [id],
+  );
+  if (!existingRows[0]) return null;
 
-  const merged = normalizeDivision({ ...toDivision(existing), ...input, id });
+  const merged = normalizeDivision({ ...toDivision(existingRows[0]), ...input, id });
   if (!merged.name || !merged.game || !merged.icon) {
     throw new Error('Name, game, and icon are required.');
   }
 
   merged.players = merged.roster.length || merged.players;
 
-  await collection.updateOne(
-    { id },
-    {
-      $set: {
-        ...merged,
-        updatedAt: new Date(),
-      },
-    },
+  await query(
+    `UPDATE divisions
+     SET name = $2,
+         game = $3,
+         tagline = $4,
+         description = $5,
+         icon = $6,
+         teams = $7,
+         players = $8,
+         featured = $9,
+         roster = $10::jsonb,
+         achievements = $11::jsonb,
+         media = $12::jsonb,
+         schedule = $13::jsonb,
+         staff = $14::jsonb,
+         "updatedAt" = $15
+     WHERE id = $1`,
+    [
+      id,
+      merged.name,
+      merged.game,
+      merged.tagline,
+      merged.description,
+      merged.icon,
+      merged.teams,
+      merged.players,
+      Boolean(merged.featured),
+      JSON.stringify(merged.roster),
+      JSON.stringify(merged.achievements),
+      JSON.stringify(merged.media),
+      JSON.stringify(merged.schedule),
+      JSON.stringify(merged.staff ?? {}),
+      new Date(),
+    ],
   );
   return merged;
 }
 
 export async function deleteDivisionById(id: string): Promise<Division | null> {
-  const collection = await getDivisionsCollection();
-  const existing = await collection.findOne({ id });
-  if (!existing) return null;
-
-  await collection.deleteMany({ id });
-  return toDivision(existing);
+  const rows = await query<DivisionRow>(
+    `DELETE FROM divisions
+     WHERE id = $1
+     RETURNING _id, id, name, game, tagline, description, icon, teams, players, featured,
+               roster, achievements, media, schedule, staff, "createdAt", "updatedAt"`,
+    [id],
+  );
+  return rows[0] ? toDivision(rows[0]) : null;
 }

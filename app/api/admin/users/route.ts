@@ -1,11 +1,10 @@
 import { NextResponse } from 'next/server';
 import {
   countAdmins,
+  createAdmin,
   findAdminByEmail,
-  getAdminCollection,
   listAdmins,
   toAdminPublic,
-  type AdminUserInsert,
 } from '@/lib/admin';
 import { getCurrentAdmin, hashPassword } from '@/lib/admin-auth';
 
@@ -52,22 +51,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'An admin with this email already exists.' }, { status: 409 });
     }
 
-    const now = new Date();
     const passwordHash = await hashPassword(password);
-    const collection = await getAdminCollection();
-
-    const doc: AdminUserInsert = {
+    const created = await createAdmin({
       email,
       passwordHash,
       name,
       role: 'admin',
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    const result = await collection.insertOne(doc);
-
-    const created = await collection.findOne({ _id: result.insertedId });
+    });
     if (!created) {
       return NextResponse.json({ error: 'Failed to create admin user.' }, { status: 500 });
     }

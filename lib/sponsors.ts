@@ -1,8 +1,7 @@
 import { promises as fs } from 'fs';
-import type { ObjectId, WithoutId } from 'mongodb';
 import path from 'path';
 import { SPONSORS } from '@/lib/constants';
-import { getDb } from '@/lib/mongodb';
+import { generateObjectId, isUniqueViolation, query } from '@/lib/db';
 import type { Sponsor } from '@/lib/types';
 
 export const SPONSORS_COLLECTION = 'sponsors';
@@ -15,67 +14,38 @@ export interface SponsorDocument extends Sponsor {
   updatedAt: Date;
 }
 
-export type SponsorInsert = WithoutId<SponsorDocument>;
+export type SponsorInsert = SponsorDocument;
+
+interface SponsorRow extends Record<string, unknown> {
+  _id: string;
+  id: string;
+  name: string;
+  logo: string | null;
+  sortOrder: number;
+  description: string | null;
+  website: string | null;
+  createdAt: Date | string;
+  updatedAt: Date | string;
+}
 
 function normalizeSponsor(candidate: Partial<Sponsor>): Sponsor {
   return {
-    id: candidate.id?.trim() ?? '',
-    name: candidate.name?.trim() ?? '',
-    logo: candidate.logo?.trim() ?? '',
-    website: candidate.website?.trim() ?? '',
-    description: candidate.description?.trim() ?? '',
+    id: typeof candidate.id === 'string' ? candidate.id.trim() : '',
+    name: typeof candidate.name === 'string' ? candidate.name.trim() : '',
+    logo: typeof candidate.logo === 'string' ? candidate.logo.trim() : '',
+    website: typeof candidate.website === 'string' ? candidate.website.trim() : '',
+    description: typeof candidate.description === 'string' ? candidate.description.trim() : '',
   };
 }
 
-export function toSponsor(doc: SponsorDocument & { _id?: unknown }): Sponsor {
-  const {
-    _id: _mongoId,
-    sortOrder: _sortOrder,
-    createdAt: _createdAt,
-    updatedAt: _updatedAt,
-    ...sponsor
-  } = doc;
-  return sponsor;
-}
-
-export async function getSponsorsCollection() {
-  const db = await getDb();
-  return db.collection<SponsorDocument>(SPONSORS_COLLECTION);
-}
-
-async function dedupeSponsorsById() {
-  const collection = await getSponsorsCollection();
-  const docs = await collection.find().sort({ updatedAt: -1, createdAt: -1 }).toArray();
-  const seen = new Set<string>();
-  const duplicateIds: ObjectId[] = [];
-
-  for (const doc of docs) {
-    if (seen.has(doc.id)) {
-      duplicateIds.push(doc._id);
-    } else {
-      seen.add(doc.id);
-    }
-  }
-
-  if (duplicateIds.length > 0) {
-    await collection.deleteMany({ _id: { $in: duplicateIds } });
-  }
-}
-
-async function ensureSponsorsIndex() {
-  const collection = await getSponsorsCollection();
-  await dedupeSponsorsById();
-  await collection.createIndex({ id: 1 }, { unique: true });
-  await collection.createIndex({ sortOrder: 1 });
-}
-
-async function isDuplicateKeyError(error: unknown) {
-  return (
-    typeof error === 'object'
-    && error !== null
-    && 'code' in error
-    && (error as { code?: number }).code === 11000
-  );
+export function toSponsor(row: SponsorRow | (SponsorDocument & { _id?: unknown })): Sponsor {
+  return normalizeSponsor({
+    id: row.id,
+    name: row.name,
+    logo: row.logo ?? '',
+    website: row.website ?? '',
+    description: row.description ?? '',
+  });
 }
 
 async function getSeedSponsors(): Promise<Sponsor[]> {
@@ -97,48 +67,76 @@ async function getSeedSponsors(): Promise<Sponsor[]> {
   return SPONSORS;
 }
 
-export async function ensureSponsorsSeeded() {
-  const collection = await getSponsorsCollection();
-  await ensureSponsorsIndex();
+async function insertSponsorRow(
+  sponsor: Sponsor,
+  sortOrder: number,
+  createdAt: Date,
+  updatedAt: Date,
+) {
+  await query(
+    `INSERT INTO sponsors (
+       _id, id, name, logo, "sortOrder", description, website, "createdAt", "updatedAt"
+     )
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+    [
+      generateObjectId(),
+      sponsor.id,
+      sponsor.name,
+      sponsor.logo,
+      sortOrder,
+      sponsor.description ?? '',
+      sponsor.website ?? '',
+      createdAt,
+      updatedAt,
+    ],
+  );
+}
 
-  const count = await collection.countDocuments();
-  if (count > 0) return;
+export async function ensureSponsorsSeeded() {
+  const countRows = await query<{ count: number }>(
+    `SELECT COUNT(*)::int AS count FROM sponsors`,
+  );
+  if ((countRows[0]?.count ?? 0) > 0) return;
 
   const seedSponsors = await getSeedSponsors();
   const now = new Date();
 
-  try {
-    await collection.insertMany(
-      seedSponsors.map((sponsor, index) => ({
-        ...normalizeSponsor(sponsor),
-        sortOrder: index,
-        createdAt: now,
-        updatedAt: now,
-      })),
-    );
-  } catch (error) {
-    if (!isDuplicateKeyError(error)) throw error;
+  for (let index = 0; index < seedSponsors.length; index += 1) {
+    try {
+      await insertSponsorRow(normalizeSponsor(seedSponsors[index]), index, now, now);
+    } catch (error) {
+      if (!isUniqueViolation(error)) throw error;
+    }
   }
 }
 
 export async function listSponsors(): Promise<Sponsor[]> {
   await ensureSponsorsSeeded();
-  const collection = await getSponsorsCollection();
-  const docs = await collection.find().sort({ sortOrder: 1, createdAt: 1 }).toArray();
-  return docs.map(toSponsor);
+  const rows = await query<SponsorRow>(
+    `SELECT _id, id, name, logo, "sortOrder", description, website, "createdAt", "updatedAt"
+     FROM sponsors
+     ORDER BY "sortOrder" ASC, "createdAt" ASC`,
+  );
+  return rows.map(toSponsor);
 }
 
 export async function findSponsorById(id: string): Promise<Sponsor | null> {
   await ensureSponsorsSeeded();
-  const collection = await getSponsorsCollection();
-  const doc = await collection.findOne({ id });
-  return doc ? toSponsor(doc) : null;
+  const rows = await query<SponsorRow>(
+    `SELECT _id, id, name, logo, "sortOrder", description, website, "createdAt", "updatedAt"
+     FROM sponsors
+     WHERE id = $1
+     LIMIT 1`,
+    [id],
+  );
+  return rows[0] ? toSponsor(rows[0]) : null;
 }
 
-async function nextSortOrder() {
-  const collection = await getSponsorsCollection();
-  const last = await collection.find().sort({ sortOrder: -1 }).limit(1).next();
-  return (last?.sortOrder ?? -1) + 1;
+async function nextSortOrder(): Promise<number> {
+  const rows = await query<{ maxOrder: number | null }>(
+    `SELECT MAX("sortOrder") AS "maxOrder" FROM sponsors`,
+  );
+  return (rows[0]?.maxOrder ?? -1) + 1;
 }
 
 export async function createSponsor(input: Partial<Sponsor>): Promise<Sponsor> {
@@ -151,51 +149,69 @@ export async function createSponsor(input: Partial<Sponsor>): Promise<Sponsor> {
     sponsor.id = `sponsor-${Date.now()}`;
   }
 
-  const collection = await getSponsorsCollection();
-  const existing = await collection.findOne({ id: sponsor.id });
-  if (existing) {
+  const existing = await query<{ id: string }>(
+    `SELECT id FROM sponsors WHERE id = $1 LIMIT 1`,
+    [sponsor.id],
+  );
+  if (existing.length > 0) {
     throw new Error('A sponsor with this ID already exists.');
   }
 
   const now = new Date();
-  const doc: SponsorInsert = {
-    ...sponsor,
-    sortOrder: await nextSortOrder(),
-    createdAt: now,
-    updatedAt: now,
-  };
+  const sortOrder = await nextSortOrder();
+  try {
+    await insertSponsorRow(sponsor, sortOrder, now, now);
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      throw new Error('A sponsor with this ID already exists.');
+    }
+    throw error;
+  }
 
-  await collection.insertOne(doc);
   return sponsor;
 }
 
 export async function updateSponsor(id: string, input: Partial<Sponsor>): Promise<Sponsor | null> {
-  const collection = await getSponsorsCollection();
-  const existing = await collection.findOne({ id });
-  if (!existing) return null;
+  const existingRows = await query<SponsorRow>(
+    `SELECT _id, id, name, logo, "sortOrder", description, website, "createdAt", "updatedAt"
+     FROM sponsors
+     WHERE id = $1
+     LIMIT 1`,
+    [id],
+  );
+  if (!existingRows[0]) return null;
 
-  const merged = normalizeSponsor({ ...toSponsor(existing), ...input, id });
+  const merged = normalizeSponsor({ ...toSponsor(existingRows[0]), ...input, id });
   if (!merged.name || !merged.logo) {
     throw new Error('Name and logo are required.');
   }
 
-  await collection.updateOne(
-    { id },
-    {
-      $set: {
-        ...merged,
-        updatedAt: new Date(),
-      },
-    },
+  await query(
+    `UPDATE sponsors
+     SET name = $2,
+         logo = $3,
+         description = $4,
+         website = $5,
+         "updatedAt" = $6
+     WHERE id = $1`,
+    [
+      id,
+      merged.name,
+      merged.logo,
+      merged.description ?? '',
+      merged.website ?? '',
+      new Date(),
+    ],
   );
   return merged;
 }
 
 export async function deleteSponsorById(id: string): Promise<Sponsor | null> {
-  const collection = await getSponsorsCollection();
-  const existing = await collection.findOne({ id });
-  if (!existing) return null;
-
-  await collection.deleteMany({ id });
-  return toSponsor(existing);
+  const rows = await query<SponsorRow>(
+    `DELETE FROM sponsors
+     WHERE id = $1
+     RETURNING _id, id, name, logo, "sortOrder", description, website, "createdAt", "updatedAt"`,
+    [id],
+  );
+  return rows[0] ? toSponsor(rows[0]) : null;
 }

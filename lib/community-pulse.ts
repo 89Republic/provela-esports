@@ -2,7 +2,7 @@ import { promises as fs } from 'fs';
 import path from 'path';
 import { unstable_noStore as noStore } from 'next/cache';
 import { DEFAULT_COMMUNITY_PULSE as DEFAULT_COMMUNITY_PULSE_CONTENT } from '@/lib/constants';
-import { getDb } from '@/lib/mongodb';
+import { generateObjectId, isUniqueViolation, query } from '@/lib/db';
 import type { CommunityPulseContent, CommunityStat } from '@/lib/types';
 
 export const COMMUNITY_PULSE_COLLECTION = 'communityPulse';
@@ -17,6 +17,14 @@ export interface CommunityPulseDocument {
   content: CommunityPulseContent;
   createdAt: Date;
   updatedAt: Date;
+}
+
+interface CommunityPulseRow extends Record<string, unknown> {
+  _id: string;
+  id: string;
+  content: unknown;
+  createdAt: Date | string;
+  updatedAt: Date | string;
 }
 
 function asString(value: unknown): string {
@@ -75,12 +83,12 @@ export function normalizeCommunityPulse(candidate: unknown): CommunityPulseConte
   };
 }
 
-function contentFromDocument(doc: CommunityPulseDocument | null): CommunityPulseContent {
-  if (!doc) return normalizeCommunityPulse(DEFAULT_COMMUNITY_PULSE);
-  if (doc.content && typeof doc.content === 'object') {
-    return normalizeCommunityPulse(doc.content);
+function contentFromRow(row: CommunityPulseRow | undefined): CommunityPulseContent {
+  if (!row) return normalizeCommunityPulse(DEFAULT_COMMUNITY_PULSE);
+  if (row.content && typeof row.content === 'object') {
+    return normalizeCommunityPulse(row.content);
   }
-  return normalizeCommunityPulse(doc);
+  return normalizeCommunityPulse(row);
 }
 
 function validateCommunityPulse(input: Partial<CommunityPulseContent>): CommunityPulseContent {
@@ -110,33 +118,42 @@ async function syncOverrideJsonCommunityPulse(content: CommunityPulseContent) {
   }
 }
 
-export async function getCommunityPulseCollection() {
-  const db = await getDb();
-  return db.collection<CommunityPulseDocument>(COMMUNITY_PULSE_COLLECTION);
-}
-
 export async function ensureCommunityPulseSeeded() {
-  const collection = await getCommunityPulseCollection();
-  await collection.createIndex({ id: 1 }, { unique: true });
-
-  const existing = await collection.findOne({ id: COMMUNITY_PULSE_DOC_ID });
-  if (existing) return;
+  const existing = await query<{ id: string }>(
+    `SELECT id FROM "communityPulse" WHERE id = $1 LIMIT 1`,
+    [COMMUNITY_PULSE_DOC_ID],
+  );
+  if (existing.length > 0) return;
 
   const now = new Date();
-  await collection.insertOne({
-    id: COMMUNITY_PULSE_DOC_ID,
-    content: normalizeCommunityPulse(DEFAULT_COMMUNITY_PULSE),
-    createdAt: now,
-    updatedAt: now,
-  });
+  try {
+    await query(
+      `INSERT INTO "communityPulse" (_id, id, content, "createdAt", "updatedAt")
+       VALUES ($1, $2, $3::jsonb, $4, $5)`,
+      [
+        generateObjectId(),
+        COMMUNITY_PULSE_DOC_ID,
+        JSON.stringify(normalizeCommunityPulse(DEFAULT_COMMUNITY_PULSE)),
+        now,
+        now,
+      ],
+    );
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error;
+  }
 }
 
 export async function getCommunityPulse(): Promise<CommunityPulseContent> {
   noStore();
   await ensureCommunityPulseSeeded();
-  const collection = await getCommunityPulseCollection();
-  const doc = await collection.findOne({ id: COMMUNITY_PULSE_DOC_ID });
-  return contentFromDocument(doc);
+  const rows = await query<CommunityPulseRow>(
+    `SELECT _id, id, content, "createdAt", "updatedAt"
+     FROM "communityPulse"
+     WHERE id = $1
+     LIMIT 1`,
+    [COMMUNITY_PULSE_DOC_ID],
+  );
+  return contentFromRow(rows[0]);
 }
 
 export async function saveCommunityPulse(input: Partial<CommunityPulseContent>): Promise<CommunityPulseContent> {
@@ -144,19 +161,14 @@ export async function saveCommunityPulse(input: Partial<CommunityPulseContent>):
   const content = validateCommunityPulse({ ...current, ...input });
   await ensureCommunityPulseSeeded();
 
-  const collection = await getCommunityPulseCollection();
   const now = new Date();
-  const existing = await collection.findOne({ id: COMMUNITY_PULSE_DOC_ID });
-
-  await collection.replaceOne(
-    { id: COMMUNITY_PULSE_DOC_ID },
-    {
-      id: COMMUNITY_PULSE_DOC_ID,
-      content,
-      createdAt: existing?.createdAt ?? now,
-      updatedAt: now,
-    },
-    { upsert: true },
+  await query(
+    `INSERT INTO "communityPulse" (_id, id, content, "createdAt", "updatedAt")
+     VALUES ($1, $2, $3::jsonb, $4, $5)
+     ON CONFLICT (id) DO UPDATE
+     SET content = EXCLUDED.content,
+         "updatedAt" = EXCLUDED."updatedAt"`,
+    [generateObjectId(), COMMUNITY_PULSE_DOC_ID, JSON.stringify(content), now, now],
   );
 
   await syncOverrideJsonCommunityPulse(content);

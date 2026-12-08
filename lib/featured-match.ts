@@ -2,7 +2,7 @@ import { promises as fs } from 'fs';
 import path from 'path';
 import { unstable_noStore as noStore } from 'next/cache';
 import { FEATURED_MATCH } from '@/lib/constants';
-import { getDb } from '@/lib/mongodb';
+import { generateObjectId, isUniqueViolation, query } from '@/lib/db';
 import type { FeaturedMatch } from '@/lib/types';
 
 export const FEATURED_MATCH_COLLECTION = 'featuredMatch';
@@ -15,6 +15,14 @@ export interface FeaturedMatchDocument {
   match: FeaturedMatch;
   createdAt: Date;
   updatedAt: Date;
+}
+
+interface FeaturedMatchRow extends Record<string, unknown> {
+  _id: string;
+  id: string;
+  match: unknown;
+  createdAt: Date | string;
+  updatedAt: Date | string;
 }
 
 function asString(value: unknown): string {
@@ -42,12 +50,12 @@ export function normalizeFeaturedMatch(candidate: unknown): FeaturedMatch {
   };
 }
 
-function matchFromDocument(doc: FeaturedMatchDocument | null): FeaturedMatch {
-  if (!doc) return normalizeFeaturedMatch(FEATURED_MATCH);
-  if (doc.match && typeof doc.match === 'object') {
-    return normalizeFeaturedMatch(doc.match);
+function matchFromRow(row: FeaturedMatchRow | undefined): FeaturedMatch {
+  if (!row) return normalizeFeaturedMatch(FEATURED_MATCH);
+  if (row.match && typeof row.match === 'object') {
+    return normalizeFeaturedMatch(row.match);
   }
-  return normalizeFeaturedMatch(doc);
+  return normalizeFeaturedMatch(row);
 }
 
 function validateFeaturedMatch(input: Partial<FeaturedMatch>, fallbackEnabled = true): FeaturedMatch {
@@ -82,33 +90,42 @@ async function syncOverrideJsonFeaturedMatch(match: FeaturedMatch) {
   }
 }
 
-export async function getFeaturedMatchCollection() {
-  const db = await getDb();
-  return db.collection<FeaturedMatchDocument>(FEATURED_MATCH_COLLECTION);
-}
-
 export async function ensureFeaturedMatchSeeded() {
-  const collection = await getFeaturedMatchCollection();
-  await collection.createIndex({ id: 1 }, { unique: true });
-
-  const existing = await collection.findOne({ id: FEATURED_MATCH_DOC_ID });
-  if (existing) return;
+  const existing = await query<{ id: string }>(
+    `SELECT id FROM "featuredMatch" WHERE id = $1 LIMIT 1`,
+    [FEATURED_MATCH_DOC_ID],
+  );
+  if (existing.length > 0) return;
 
   const now = new Date();
-  await collection.insertOne({
-    id: FEATURED_MATCH_DOC_ID,
-    match: normalizeFeaturedMatch(FEATURED_MATCH),
-    createdAt: now,
-    updatedAt: now,
-  });
+  try {
+    await query(
+      `INSERT INTO "featuredMatch" (_id, id, match, "createdAt", "updatedAt")
+       VALUES ($1, $2, $3::jsonb, $4, $5)`,
+      [
+        generateObjectId(),
+        FEATURED_MATCH_DOC_ID,
+        JSON.stringify(normalizeFeaturedMatch(FEATURED_MATCH)),
+        now,
+        now,
+      ],
+    );
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error;
+  }
 }
 
 export async function getFeaturedMatch(): Promise<FeaturedMatch> {
   noStore();
   await ensureFeaturedMatchSeeded();
-  const collection = await getFeaturedMatchCollection();
-  const doc = await collection.findOne({ id: FEATURED_MATCH_DOC_ID });
-  return matchFromDocument(doc);
+  const rows = await query<FeaturedMatchRow>(
+    `SELECT _id, id, match, "createdAt", "updatedAt"
+     FROM "featuredMatch"
+     WHERE id = $1
+     LIMIT 1`,
+    [FEATURED_MATCH_DOC_ID],
+  );
+  return matchFromRow(rows[0]);
 }
 
 export async function saveFeaturedMatch(input: Partial<FeaturedMatch>): Promise<FeaturedMatch> {
@@ -116,19 +133,14 @@ export async function saveFeaturedMatch(input: Partial<FeaturedMatch>): Promise<
   const match = validateFeaturedMatch({ ...current, ...input }, current.enabled);
   await ensureFeaturedMatchSeeded();
 
-  const collection = await getFeaturedMatchCollection();
   const now = new Date();
-  const existing = await collection.findOne({ id: FEATURED_MATCH_DOC_ID });
-
-  await collection.replaceOne(
-    { id: FEATURED_MATCH_DOC_ID },
-    {
-      id: FEATURED_MATCH_DOC_ID,
-      match,
-      createdAt: existing?.createdAt ?? now,
-      updatedAt: now,
-    },
-    { upsert: true },
+  await query(
+    `INSERT INTO "featuredMatch" (_id, id, match, "createdAt", "updatedAt")
+     VALUES ($1, $2, $3::jsonb, $4, $5)
+     ON CONFLICT (id) DO UPDATE
+     SET match = EXCLUDED.match,
+         "updatedAt" = EXCLUDED."updatedAt"`,
+    [generateObjectId(), FEATURED_MATCH_DOC_ID, JSON.stringify(match), now, now],
   );
 
   await syncOverrideJsonFeaturedMatch(match);
