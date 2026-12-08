@@ -86,14 +86,16 @@ export function FeaturedMatchScene({ match }: { match: FeaturedMatch }) {
           <p className="mt-2 font-gaming text-2xl font-bold uppercase text-cold">
             {match.when}
           </p>
-          <a
-            href={match.streamUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-5 inline-flex items-center gap-2 bg-provela px-6 py-2.5 font-gaming text-xs font-semibold uppercase tracking-[0.2em] text-void transition-shadow hover:shadow-[0_0_30px_oklch(0.66_0.17_256/0.5)]"
-          >
-            Watch Live ▸
-          </a>
+          {match.streamUrl && (
+            <a
+              href={match.streamUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-5 inline-flex items-center gap-2 bg-provela px-6 py-2.5 font-gaming text-xs font-semibold uppercase tracking-[0.2em] text-void transition-shadow hover:shadow-[0_0_30px_oklch(0.66_0.17_256/0.5)]"
+            >
+              Watch Live ▸
+            </a>
+          )}
         </motion.div>
       </div>
     </section>

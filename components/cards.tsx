@@ -1,6 +1,6 @@
 import Link from 'next/link';
+import { divisionHref } from '@/components/teams/team-display';
 import type { Division, Tournament, NewsArticle, Streamer } from '@/lib/types';
-import { getPlatformLabel } from '@/components/social-icon';
 import { cn, formatPrizePool, getDivisionHeroImage } from '@/lib/utils';
 
 const NEWS_DATE_FORMATTER = new Intl.DateTimeFormat('en-GB', {
@@ -37,12 +37,6 @@ type StatRow = {
   primary?: boolean;
 };
 
-function formatFollowers(count: number) {
-  if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
-  if (count >= 1_000) return `${Math.round(count / 1_000)}K`;
-  return String(count);
-}
-
 function getTournamentStatusColor(status: Tournament['status']) {
   switch (status) {
     case 'active':
@@ -54,10 +48,6 @@ function getTournamentStatusColor(status: Tournament['status']) {
     default:
       return 'bg-muted text-muted-foreground';
   }
-}
-
-function getStreamerStatusColor(status: Streamer['status']) {
-  return status === 'live' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground';
 }
 
 function MobileCardContent({
@@ -171,7 +161,7 @@ export function DivisionCard({ division, variant = 'desktop' }: { division: Divi
   );
 
   return (
-    <Link href={`/divisions/${division.id}`} className="block h-full min-w-0 w-full">
+    <Link href={divisionHref(division)} className="block h-full min-w-0 w-full">
       <div className={cardShellClass}>{variant === 'mobile' ? mobile : desktop}</div>
     </Link>
   );
@@ -254,42 +244,6 @@ export function NewsCard({ article, variant = 'desktop' }: { article: NewsArticl
 
   return (
     <Link href={`/news/${article.id}`} className="block h-full min-w-0 w-full">
-      <div className={cardShellClass}>{variant === 'mobile' ? mobile : desktop}</div>
-    </Link>
-  );
-}
-
-export function StreamerCard({ streamer, variant = 'desktop' }: { streamer: Streamer; variant?: CardVariant }) {
-  const encodedAvatar = encodeURI(streamer.avatar);
-  const statusColor = getStreamerStatusColor(streamer.status);
-  const stats = [
-    { label: 'Followers', value: formatFollowers(streamer.followers), primary: true },
-    { label: 'Platform', value: getPlatformLabel(streamer.platform) },
-  ];
-
-  const mobile = (
-    <MobileCardContent
-      imageUrl={encodedAvatar}
-      badge={<div className={cn(mobileBadgeClass, 'capitalize', statusColor)}>{streamer.status}</div>}
-      title={streamer.name}
-      subtitle={streamer.game}
-      rows={stats}
-    />
-  );
-
-  const desktop = (
-    <DesktopCardContent
-      imageUrl={encodedAvatar}
-      badge={<div className={cn(desktopBadgeClass, 'capitalize', statusColor)}>{streamer.status}</div>}
-      eyebrow={streamer.game}
-      title={streamer.name}
-      description={streamer.bio}
-      stats={stats}
-    />
-  );
-
-  return (
-    <Link href={`/streamers/${streamer.id}`} className="block h-full min-w-0 w-full">
       <div className={cardShellClass}>{variant === 'mobile' ? mobile : desktop}</div>
     </Link>
   );

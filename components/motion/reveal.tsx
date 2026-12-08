@@ -33,6 +33,7 @@ export function Reveal({
   className,
   amount = 0.3,
   once = true,
+  hold = false,
 }: {
   children: React.ReactNode;
   from?: 'up' | 'down' | 'left' | 'right' | 'none';
@@ -40,6 +41,8 @@ export function Reveal({
   className?: string;
   amount?: number;
   once?: boolean;
+  /** Stay hidden while true, even in view (an entrance waiting for the boot overlay). */
+  hold?: boolean;
 }) {
   const { ref, controls, initial, settled } = useEntrance<HTMLDivElement>({
     touch: { opacity: 0, x: 0, y: from === 'none' ? 0 : TOUCH_RISE },
@@ -48,10 +51,12 @@ export function Reveal({
     transition: { duration: 0.75, delay, ease: [0.16, 1, 0.3, 1] },
     amount,
     once,
+    hold,
   });
 
   return (
-    <motion.div ref={ref} className={className} initial={initial} animate={controls}>
+    // `data-reveal` lets a page show everything when scripts are off (see FrontPage).
+    <motion.div ref={ref} data-reveal="" className={className} initial={initial} animate={controls}>
       <RevealSettledContext.Provider value={settled}>{children}</RevealSettledContext.Provider>
     </motion.div>
   );

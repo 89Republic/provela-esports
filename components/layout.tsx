@@ -1,8 +1,8 @@
 export const backLinkClass =
-  'group inline-flex cursor-pointer items-center text-sm font-semibold text-primary transition-all duration-200 hover:text-primary/90';
+  'group inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-primary transition-all duration-200 hover:text-primary/90';
 
 export const backLinkHeroClass =
-  'group mb-8 inline-flex cursor-pointer items-center text-sm font-semibold text-white/85 transition-all duration-200 hover:text-white';
+  'group mb-8 inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-white/85 transition-all duration-200 hover:text-white';
 
 export const backLinkArrowClass =
   'mr-2 h-4 w-4 transition-transform duration-200 group-hover:-translate-x-1';

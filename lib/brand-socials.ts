@@ -2,7 +2,7 @@ import { promises as fs } from 'fs';
 import path from 'path';
 import { unstable_noStore as noStore } from 'next/cache';
 import { BRAND_SOCIALS } from '@/lib/constants';
-import { getDb } from '@/lib/mongodb';
+import { generateObjectId, isUniqueViolation, query } from '@/lib/db';
 import type { SocialLink } from '@/lib/types';
 
 export const BRAND_SOCIALS_COLLECTION = 'brandSocials';
@@ -17,6 +17,14 @@ export interface BrandSocialsDocument {
   links: SocialLink[];
   createdAt: Date;
   updatedAt: Date;
+}
+
+interface BrandSocialsRow extends Record<string, unknown> {
+  _id: string;
+  id: string;
+  links: unknown;
+  createdAt: Date | string;
+  updatedAt: Date | string;
 }
 
 function normalizeSocialLink(candidate: Partial<SocialLink>): SocialLink | null {
@@ -46,54 +54,52 @@ async function syncOverrideJsonBrandSocials(links: SocialLink[]) {
   }
 }
 
-export async function getBrandSocialsCollection() {
-  const db = await getDb();
-  return db.collection<BrandSocialsDocument>(BRAND_SOCIALS_COLLECTION);
-}
-
 export async function ensureBrandSocialsSeeded() {
-  const collection = await getBrandSocialsCollection();
-  await collection.createIndex({ id: 1 }, { unique: true });
-
-  const existing = await collection.findOne({ id: BRAND_SOCIALS_DOC_ID });
-  if (existing) return;
+  const existing = await query<{ id: string }>(
+    `SELECT id FROM "brandSocials" WHERE id = $1 LIMIT 1`,
+    [BRAND_SOCIALS_DOC_ID],
+  );
+  if (existing.length > 0) return;
 
   const now = new Date();
   const links = normalizeBrandSocials(BRAND_SOCIALS);
 
-  await collection.insertOne({
-    id: BRAND_SOCIALS_DOC_ID,
-    links,
-    createdAt: now,
-    updatedAt: now,
-  });
+  try {
+    await query(
+      `INSERT INTO "brandSocials" (_id, id, links, "createdAt", "updatedAt")
+       VALUES ($1, $2, $3::jsonb, $4, $5)`,
+      [generateObjectId(), BRAND_SOCIALS_DOC_ID, JSON.stringify(links), now, now],
+    );
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error;
+  }
 }
 
 export async function listBrandSocials(): Promise<SocialLink[]> {
   noStore();
   await ensureBrandSocialsSeeded();
-  const collection = await getBrandSocialsCollection();
-  const doc = await collection.findOne({ id: BRAND_SOCIALS_DOC_ID });
-  return doc ? normalizeBrandSocials(doc.links) : normalizeBrandSocials(BRAND_SOCIALS);
+  const rows = await query<BrandSocialsRow>(
+    `SELECT _id, id, links, "createdAt", "updatedAt"
+     FROM "brandSocials"
+     WHERE id = $1
+     LIMIT 1`,
+    [BRAND_SOCIALS_DOC_ID],
+  );
+  return rows[0] ? normalizeBrandSocials(rows[0].links) : normalizeBrandSocials(BRAND_SOCIALS);
 }
 
 export async function replaceBrandSocials(links: SocialLink[]): Promise<SocialLink[]> {
   const normalized = normalizeBrandSocials(links);
   await ensureBrandSocialsSeeded();
 
-  const collection = await getBrandSocialsCollection();
   const now = new Date();
-  const existing = await collection.findOne({ id: BRAND_SOCIALS_DOC_ID });
-
-  await collection.replaceOne(
-    { id: BRAND_SOCIALS_DOC_ID },
-    {
-      id: BRAND_SOCIALS_DOC_ID,
-      links: normalized,
-      createdAt: existing?.createdAt ?? now,
-      updatedAt: now,
-    },
-    { upsert: true },
+  await query(
+    `INSERT INTO "brandSocials" (_id, id, links, "createdAt", "updatedAt")
+     VALUES ($1, $2, $3::jsonb, $4, $5)
+     ON CONFLICT (id) DO UPDATE
+     SET links = EXCLUDED.links,
+         "updatedAt" = EXCLUDED."updatedAt"`,
+    [generateObjectId(), BRAND_SOCIALS_DOC_ID, JSON.stringify(normalized), now, now],
   );
 
   await syncOverrideJsonBrandSocials(normalized);

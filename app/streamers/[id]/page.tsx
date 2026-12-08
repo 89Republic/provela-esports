@@ -25,11 +25,11 @@ export async function generateMetadata(props: StreamerProfilePageProps) {
   const streamer = content.streamers.find((s) => s.id === params.id);
 
   if (!streamer) {
-    return { title: 'Streamer Not Found | Provela Esports' };
+    return { title: 'Creator Not Found | Provela Esports' };
   }
 
   return {
-    title: `${streamer.name} | Provela Streamers`,
+    title: `${streamer.name} | Provela Creators`,
     description: streamer.bio,
   };
 }
@@ -48,7 +48,7 @@ export default async function StreamerProfilePage(props: StreamerProfilePageProp
             <p className="text-muted-foreground mb-4">We couldn&apos;t find the streamer you&apos;re looking for.</p>
             <Link href="/streamers" className={backLinkClass}>
               <ArrowLeft className={backLinkArrowClass} />
-              Back to Streamers
+              Back to all creators
             </Link>
           </Container>
         </div>
@@ -73,7 +73,7 @@ export default async function StreamerProfilePage(props: StreamerProfilePageProp
         <Container className="relative flex min-h-[320px] flex-col justify-end py-10 sm:min-h-[380px] sm:py-14 md:min-h-[440px] md:py-16">
           <Link href="/streamers" className={backLinkHeroClass}>
             <ArrowLeft className={backLinkArrowClass} />
-            All Streamers
+            All creators
           </Link>
 
           <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:gap-8">
@@ -111,11 +111,13 @@ export default async function StreamerProfilePage(props: StreamerProfilePageProp
               <h1 className="font-gaming text-3xl font-black uppercase text-white sm:text-4xl md:text-5xl">
                 {streamer.name}
               </h1>
-              <p className="mt-3 flex items-center gap-1.5 text-sm text-white/80">
-                <Users className="size-4 shrink-0" />
-                <span className="font-semibold text-white">{formatFollowers(streamer.followers)}</span>
-                <span>followers</span>
-              </p>
+              {streamer.followers > 0 && (
+                <p className="mt-3 flex items-center gap-1.5 text-sm text-white/80">
+                  <Users aria-hidden className="size-4 shrink-0" />
+                  <span className="font-semibold text-white">{formatFollowers(streamer.followers)}</span>
+                  <span>followers</span>
+                </p>
+              )}
             </div>
           </div>
         </Container>
@@ -242,10 +244,12 @@ export default async function StreamerProfilePage(props: StreamerProfilePageProp
                       <p className="mb-1 text-xs uppercase tracking-wide text-muted-foreground">Primary Game</p>
                       <p className="text-sm font-semibold text-foreground">{streamer.game}</p>
                     </div>
-                    <div>
-                      <p className="mb-1 text-xs uppercase tracking-wide text-muted-foreground">Followers</p>
-                      <p className="text-2xl font-bold text-primary">{formatFollowers(streamer.followers)}</p>
-                    </div>
+                    {streamer.followers > 0 && (
+                      <div>
+                        <p className="mb-1 text-xs uppercase tracking-wide text-muted-foreground">Followers</p>
+                        <p className="text-2xl font-bold text-primary">{formatFollowers(streamer.followers)}</p>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -255,7 +259,7 @@ export default async function StreamerProfilePage(props: StreamerProfilePageProp
           <div className="mt-12 border-t border-border pt-8">
             <Link href="/streamers" className={backLinkClass}>
               <ArrowLeft className={backLinkArrowClass} />
-              Back to Streamers
+              Back to all creators
             </Link>
           </div>
         </Container>

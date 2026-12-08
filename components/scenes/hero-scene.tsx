@@ -115,10 +115,11 @@ export function HeroScene() {
         <div className="absolute left-1/2 top-0 h-full w-0.5 translate-x-[-30vw] bg-linear-to-b from-transparent via-ion/20 to-transparent blur-sm" />
       </motion.div>
 
-      {/* CONTENT */}
+      {/* CONTENT. On a phone the bottom padding clears the fixed bottom bar (4rem), which
+          was added after this scene was built and would otherwise cover the second button. */}
       <motion.div
         style={{ y: reduced ? 0 : contentY, opacity: reduced ? 1 : contentOpacity }}
-        className="relative z-10 flex min-h-[100dvh] flex-col items-center px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-24 text-center sm:min-h-screen sm:justify-start sm:pb-16 sm:pt-36 md:pt-40"
+        className="relative z-10 flex min-h-[100dvh] flex-col items-center px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-24 text-center sm:min-h-screen sm:justify-start sm:pb-16 sm:pt-36 md:pt-40"
       >
         <div className="flex flex-1 flex-col items-center justify-center gap-6 sm:flex-none sm:justify-start sm:gap-0">
           <motion.div

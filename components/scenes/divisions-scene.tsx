@@ -13,6 +13,7 @@ import {
 } from 'motion/react';
 import type { Division } from '@/lib/types';
 import { DivisionMonogram, divisionTint } from '@/components/division-monogram';
+import { divisionHref } from '@/components/teams/team-display';
 import { KineticHeading } from '@/components/motion/kinetic-heading';
 import { Reveal } from '@/components/motion/reveal';
 import { getDivisionHeroImage } from '@/lib/utils';
@@ -69,7 +70,7 @@ function PerspectiveTile({
       }}
     >
       <Link
-        href={`/divisions/${division.id}`}
+        href={divisionHref(division)}
         aria-label={`${division.name} — ${division.game}`}
         style={{ ['--tint' as string]: tint }}
         className="group relative flex h-36 items-center justify-center overflow-hidden rounded-xl border border-cold/10 bg-cold/[0.03] transition-[background-color,border-color,transform] duration-300 hover:-translate-y-1 hover:border-[var(--tint)]/40 focus-visible:outline-none focus-visible:border-[var(--tint)]/60 sm:h-44 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
