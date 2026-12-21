@@ -5,11 +5,13 @@ import { ImageTile } from '@/components/blocks/image-tile';
 import { divisionHref, isCompetingTeam, topHonour } from '@/components/teams/team-display';
 import { getSiteContent } from '@/lib/site-content';
 import { getDivisionHeroImage } from '@/lib/utils';
+import { pageMetadata } from '@/lib/share-metadata';
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: 'Teams | Provela Esports',
   description: 'Meet the Provela Esports teams competing in EA SPORTS FC, Call of Duty Mobile, eFootball and more.',
-};
+  path: '/divisions',
+});
 
 export default async function TeamsPage() {
   const content = await getSiteContent();

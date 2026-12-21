@@ -3,11 +3,13 @@ import { Footer } from '@/components/footer';
 import { PageHeader, Container, GridSection } from '@/components/layout';
 import { TournamentCard } from '@/components/cards';
 import { getSiteContent } from '@/lib/site-content';
+import { pageMetadata } from '@/lib/share-metadata';
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: 'FCX | Provela Esports',
   description: 'Discover upcoming, active, and past FCX competitions with massive prize pools.',
-};
+  path: '/fcx',
+});
 
 export default async function FcxPage() {
   const content = await getSiteContent();

@@ -1,6 +1,10 @@
+import type { Metadata } from 'next';
+import { cache } from 'react';
 import { Navbar } from '@/components/navbar';
 import { Footer } from '@/components/footer';
 import { PageHeader, Container, backLinkClass, backLinkArrowClass } from '@/components/layout';
+import { newsCard } from '@/lib/share-card-content';
+import { pageMetadata, shareCardPath } from '@/lib/share-metadata';
 import { getSiteContent } from '@/lib/site-content';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
@@ -11,10 +15,31 @@ interface NewsDetailPageProps {
   }>;
 }
 
+/** One content load per request, shared by the page and its metadata. */
+const findArticle = cache(async (id: string) => {
+  const content = await getSiteContent();
+  return { content, article: content.newsArticles.find((a) => a.id === id) };
+});
+
+export async function generateMetadata(props: NewsDetailPageProps): Promise<Metadata> {
+  const { id } = await props.params;
+  const { article } = await findArticle(id);
+  if (!article) return { title: 'Article Not Found | Provela Esports', robots: { index: false } };
+
+  const path = `/news/${article.id}`;
+  return pageMetadata({
+    title: `${article.title} | Provela Esports`,
+    shareTitle: article.title,
+    description: article.excerpt,
+    path,
+    card: shareCardPath(path, newsCard(article)),
+    article: { publishedTime: article.date, author: article.author, section: article.category },
+  });
+}
+
 export default async function NewsDetailPage(props: NewsDetailPageProps) {
   const params = await props.params;
-  const content = await getSiteContent();
-  const article = content.newsArticles.find((a) => a.id === params.id);
+  const { content, article } = await findArticle(params.id);
 
   if (!article) {
     return (

@@ -2,11 +2,13 @@ import Link from 'next/link';
 import { Navbar } from '@/components/navbar';
 import { Footer } from '@/components/footer';
 import { PageHeader, Container } from '@/components/layout';
+import { pageMetadata } from '@/lib/share-metadata';
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: 'Terms of Service | Provela Esports',
   description: 'Read the terms and conditions for using Provela Esports websites, tournaments, and community services.',
-};
+  path: '/terms',
+});
 
 const LAST_UPDATED = 'June 1, 2026';
 

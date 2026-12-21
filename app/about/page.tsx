@@ -7,11 +7,13 @@ import { SocialIconLink } from '@/components/social-icon';
 import { getSiteContent } from '@/lib/site-content';
 import type { ManagementMember } from '@/lib/types';
 import { Trophy, Users, Zap } from 'lucide-react';
+import { pageMetadata } from '@/lib/share-metadata';
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: 'About | Provela Esports',
   description: 'Learn about Provela Esports, our mission, values, and commitment to professional gaming.',
-};
+  path: '/about',
+});
 
 function ManagementCard({ member }: { member: ManagementMember }) {
   const isBrandLogo = member.photo.includes('LOGOS-03');

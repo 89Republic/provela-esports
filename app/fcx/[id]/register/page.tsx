@@ -9,6 +9,8 @@ import { FCX_WHATSAPP_CHANNEL_URL } from '@/lib/constants';
 import { getRegistrationState, registrationCloseTime } from '@/lib/event-status';
 import { formsEnabled } from '@/lib/forms';
 import { toRegistrationView } from '@/lib/registration';
+import { eventCard } from '@/lib/share-card-content';
+import { pageMetadata, shareCardPath } from '@/lib/share-metadata';
 import { getSiteContent } from '@/lib/site-content';
 import type { Tournament } from '@/lib/types';
 
@@ -24,7 +26,17 @@ async function findEvent(id: string): Promise<Tournament | undefined> {
 export async function generateMetadata({ params }: RegisterPageProps): Promise<Metadata> {
   const event = await findEvent((await params).id);
   // A form is not a page to land on from a search engine.
-  return { title: event ? `Register · ${event.name}` : 'Register', robots: { index: false } };
+  if (!event) return { title: 'Register', robots: { index: false } };
+
+  // It is the link organisers pass around, though, so it unfurls with the event's own card.
+  return pageMetadata({
+    title: `Register · ${event.name}`,
+    shareTitle: `Register for ${event.name}`,
+    description: event.overview || undefined,
+    path: `/fcx/${event.id}/register`,
+    card: shareCardPath(`/fcx/${event.id}`, eventCard(event)),
+    index: false,
+  });
 }
 
 /** Why the form is not offered, or null when the event can be entered now. */

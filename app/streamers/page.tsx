@@ -4,11 +4,13 @@ import { PageHeader, Container } from '@/components/layout';
 import { CreatorCard, CreatorGrid } from '@/components/creators/creator-card';
 import { sectionTitleClass } from '@/components/home/styles';
 import { getSiteContent } from '@/lib/site-content';
+import { pageMetadata } from '@/lib/share-metadata';
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: 'Creators | Provela Esports',
   description: 'Follow Provela creators and watch the best esports content live on Twitch, YouTube, TikTok, Kick, and more.',
-};
+  path: '/streamers',
+});
 
 export default async function StreamersPage() {
   const content = await getSiteContent();
