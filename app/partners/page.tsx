@@ -6,11 +6,13 @@ import { Container } from '@/components/layout';
 import { getImageSize } from '@/lib/image-size';
 import { getSiteContent } from '@/lib/site-content';
 import type { Sponsor } from '@/lib/types';
+import { pageMetadata } from '@/lib/share-metadata';
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: 'Partners | Provela Esports',
   description: 'Meet the brands and organizations that back Provela Esports.',
-};
+  path: '/partners',
+});
 
 // Black tile so logos exported on a solid black background blend in. Like the other
 // media boxes on the site it's sized in px, so it holds its shape when text is enlarged.

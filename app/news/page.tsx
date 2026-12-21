@@ -3,11 +3,13 @@ import { Footer } from '@/components/footer';
 import { PageHeader, Container, GridSection } from '@/components/layout';
 import { NewsCard } from '@/components/cards';
 import { getSiteContent } from '@/lib/site-content';
+import { pageMetadata } from '@/lib/share-metadata';
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: 'News | Provela Esports',
   description: 'Stay updated with the latest news, announcements, and stories from Provela Esports.',
-};
+  path: '/news',
+});
 
 export default async function NewsPage() {
   const content = await getSiteContent();

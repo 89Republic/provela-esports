@@ -1,11 +1,13 @@
 import { Navbar } from '@/components/navbar';
 import { Footer } from '@/components/footer';
 import { PageHeader, Container } from '@/components/layout';
+import { pageMetadata } from '@/lib/share-metadata';
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: 'Privacy Policy | Provela Esports',
   description: 'Learn how Provela Esports collects, uses, and protects your personal information.',
-};
+  path: '/privacy',
+});
 
 const LAST_UPDATED = 'June 1, 2026';
 

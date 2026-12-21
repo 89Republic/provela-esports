@@ -4,6 +4,14 @@ import { toFrontPageView } from '@/components/home/view';
 import { Navbar } from '@/components/navbar';
 import { getMatches } from '@/lib/matches';
 import { getSiteContent } from '@/lib/site-content';
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, pageMetadata } from '@/lib/share-metadata';
+
+export const metadata = pageMetadata({
+  title: SITE_TITLE,
+  shareTitle: SITE_NAME,
+  description: SITE_DESCRIPTION,
+  path: '/',
+});
 
 export default async function Home() {
   const now = new Date();

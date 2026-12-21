@@ -2,6 +2,8 @@ import { Navbar } from '@/components/navbar';
 import { Footer } from '@/components/footer';
 import { Container, backLinkClass, backLinkHeroClass, backLinkArrowClass } from '@/components/layout';
 import { SocialIcon, getSocialBrandClasses, getPlatformLabel } from '@/components/social-icon';
+import { creatorCard } from '@/lib/share-card-content';
+import { pageMetadata, shareCardPath } from '@/lib/share-metadata';
 import { getSiteContent } from '@/lib/site-content';
 import Link from 'next/link';
 import { ArrowLeft, Calendar, ExternalLink, Radio, Users } from 'lucide-react';
@@ -28,10 +30,14 @@ export async function generateMetadata(props: StreamerProfilePageProps) {
     return { title: 'Creator Not Found | Provela Esports' };
   }
 
-  return {
+  const path = `/streamers/${streamer.id}`;
+  return pageMetadata({
     title: `${streamer.name} | Provela Creators`,
-    description: streamer.bio,
-  };
+    shareTitle: streamer.name,
+    description: streamer.bio || undefined,
+    path,
+    card: shareCardPath(path, creatorCard(streamer)),
+  });
 }
 
 export default async function StreamerProfilePage(props: StreamerProfilePageProps) {

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Chakra_Petch, Geist_Mono } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { ClientLayout } from '@/components/client-layout'
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, pageMetadata, siteUrl } from '@/lib/share-metadata'
 import './globals.css'
 
 const provelaSans = Chakra_Petch({
@@ -14,8 +15,10 @@ const provelaSans = Chakra_Petch({
 const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono' })
 
 export const metadata: Metadata = {
-  title: 'Provela Esports | Premier Gaming Organization',
-  description: 'Provela Esports: competitive teams, FCX tournaments and creator-led broadcasts across EA FC, CODM, eFootball and more.',
+  // Share previews need full addresses; this is what relative ones are resolved against.
+  metadataBase: new URL(siteUrl()),
+  // The fallback for any page that sets no share tags of its own.
+  ...pageMetadata({ title: SITE_TITLE, shareTitle: SITE_NAME, description: SITE_DESCRIPTION }),
   generator: 'v0.app',
   icons: {
     icon: '/images/LOGOS-03.png',

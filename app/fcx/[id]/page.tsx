@@ -1,6 +1,10 @@
+import type { Metadata } from 'next';
+import { cache } from 'react';
 import { Navbar } from '@/components/navbar';
 import { Footer } from '@/components/footer';
 import { PageHeader, Container, backLinkClass, backLinkArrowClass } from '@/components/layout';
+import { eventCard } from '@/lib/share-card-content';
+import { pageMetadata, shareCardPath } from '@/lib/share-metadata';
 import { getSiteContent } from '@/lib/site-content';
 import { formatPrizePool } from '@/lib/utils';
 import { isRegistrationOpen, prizeContext, teamsCount } from '@/lib/tournament-display';
@@ -15,10 +19,30 @@ interface FcxDetailPageProps {
   }>;
 }
 
+/** One content load per request, shared by the page and its metadata. */
+const findEvent = cache(async (id: string) => {
+  const content = await getSiteContent();
+  return content.fcx.find((t) => t.id === id);
+});
+
+export async function generateMetadata(props: FcxDetailPageProps): Promise<Metadata> {
+  const { id } = await props.params;
+  const event = await findEvent(id);
+  if (!event) return { title: 'FCX Event Not Found | Provela Esports', robots: { index: false } };
+
+  const path = `/fcx/${event.id}`;
+  return pageMetadata({
+    title: `${event.name} | Provela Esports`,
+    shareTitle: event.name,
+    description: event.overview || undefined,
+    path,
+    card: shareCardPath(path, eventCard(event)),
+  });
+}
+
 export default async function FcxDetailPage(props: FcxDetailPageProps) {
   const params = await props.params;
-  const content = await getSiteContent();
-  const tournament = content.fcx.find((t) => t.id === params.id);
+  const tournament = await findEvent(params.id);
 
   if (!tournament) {
     return (

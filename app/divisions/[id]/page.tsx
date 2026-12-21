@@ -14,6 +14,8 @@ import { isReady } from '@/components/site/nav-config';
 import { PersonTile } from '@/components/teams/person-tile';
 import { isCreatorsDivision, isCreatorsDivisionId, tagInitials } from '@/components/teams/team-display';
 import { getMatches } from '@/lib/matches';
+import { teamCard } from '@/lib/share-card-content';
+import { pageMetadata, shareCardPath } from '@/lib/share-metadata';
 import { getSiteContent } from '@/lib/site-content';
 import type { Division, NewsArticle } from '@/lib/types';
 import { formatShortDate, getDivisionHeroImage } from '@/lib/utils';
@@ -34,7 +36,15 @@ export async function generateMetadata({ params }: TeamPageProps): Promise<Metad
     return { title: 'Creators | Provela Esports' };
   }
   if (!team) return { title: 'Team not found | Provela Esports' };
-  return { title: `${team.name} | Provela Esports`, description: team.tagline || undefined };
+
+  const path = `/divisions/${team.id}`;
+  return pageMetadata({
+    title: `${team.name} | Provela Esports`,
+    shareTitle: team.name,
+    description: team.tagline || undefined,
+    path,
+    card: shareCardPath(path, teamCard(team)),
+  });
 }
 
 /** "Provela Shokunin" → "Shokunin", for "All Shokunin matches". */
